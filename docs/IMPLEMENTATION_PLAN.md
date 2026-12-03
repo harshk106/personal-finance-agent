@@ -1,0 +1,65 @@
+# Implementation Plan — Personal Finance AI
+
+Six-week plan to a private beta. A proposed schedule, not a promise of production readiness.
+
+**Way of working, per module:** define requirements → implement → write tests → validate output →
+review architecture → move on. Do not build agents before the data foundation is solid.
+
+## Week 1 — Foundation
+Deliverable: a user can sign in and view their empty financial dashboard.
+
+- [x] Create repository and monorepo structure
+- [x] Python 3.12 environment with uv
+- [x] FastAPI dependencies installed
+- [x] FastAPI app with `/health` endpoint and tests
+- [x] PostgreSQL 16 via Docker Compose
+- [x] PostgreSQL container health verified
+- [x] Next.js + TypeScript frontend with landing page
+- [x] Frontend and backend running together (landing page shows backend health)
+- [x] README setup instructions
+- [ ] Day 2: SQLAlchemy engine/session + Alembic wired to Postgres, DB health check
+- [ ] Initial migration: users, financial_accounts, categories, import_jobs, transactions, audit_events
+- [ ] RLS policies and a non-superuser app role
+- [ ] User authentication (registration, login, session/JWT)
+- [ ] Empty dashboard page behind auth
+- [ ] Synthetic transaction dataset generator
+
+## Week 2 — Financial ingestion
+Deliverable: a user can upload a statement and see imported transactions.
+
+- [ ] CSV parser · [ ] Excel parser · [ ] PDF statement parser
+- [ ] Transaction normalisation · [ ] Fingerprinting and duplicate detection
+- [ ] Import validation and error reporting · [ ] Encrypted file storage
+- [ ] Celery + Redis for background imports
+
+## Week 3 — Financial analytics
+Deliverable: a working expense manager without AI.
+
+- [ ] Rule-based expense categorisation · [ ] Merchant normalisation
+- [ ] Monthly expense summaries · [ ] Income and cash-flow calculations
+- [ ] Category analytics · [ ] Dashboard charts · [ ] Basic budgets
+
+## Week 4 — AI assistant
+Deliverable: users ask financial questions and get accurate, traceable answers.
+
+- [ ] LangGraph integration · [ ] Tool definitions over services · [ ] Intent classification
+- [ ] Grounded answer generation · [ ] Conversation persistence · [ ] Golden-set evaluation in CI
+
+## Week 5 — WhatsApp and automation
+Deliverable: the same assistant over WhatsApp.
+
+- [ ] Meta developer setup · [ ] Webhook with signature verification and idempotency
+- [ ] Verified account linking · [ ] Message routing · [ ] Scheduled notifications
+
+## Week 6 — Beta
+Deliverable: private beta release.
+
+- [ ] Invite friends · [ ] Synthetic or properly consented data only
+- [ ] Fix ingestion and categorisation issues · [ ] Security testing · [ ] UX polish
+- [ ] Monitoring of failures and feedback
+
+## Progress log
+
+| Date | Work | Notes |
+|---|---|---|
+| 2026-12-03 | Day 1 foundation | Monorepo, FastAPI health + tests, Postgres 16 compose, Next.js landing, docs |
