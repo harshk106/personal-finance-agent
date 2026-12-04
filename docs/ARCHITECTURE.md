@@ -120,10 +120,11 @@ Proactive messages use approved templates; previews avoid sensitive details and 
 - Audit events for imports, edits and agent actions. Account and data deletion supported.
 - Account Aggregator (RBI) integration only via a regulated partner after legal assessment.
 
-## 8. Current state (Day 2)
+## 8. Current state
 
 - `GET /health` served by FastAPI; CORS allows the Next.js dev origin.
 - Postgres 16 via `infrastructure/docker-compose.yml` (host port 5433).
 - SQLAlchemy engine and per-request sessions in `app/db/`; `GET /health/db` checks connectivity.
-- Alembic wired to the application settings; no migrations or ORM models yet.
+- Initial migration: six core tables with Row-Level Security; the app uses a restricted role.
+- No authentication or financial services yet.
 - Next.js landing page calls `/health` and shows backend status.

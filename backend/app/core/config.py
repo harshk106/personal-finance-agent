@@ -12,8 +12,12 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "local"
 
-    # Matches infrastructure/docker-compose.yml.
+    # The application connects as a restricted role, so Row-Level Security applies to it.
     database_url: str = (
+        "postgresql+psycopg://finance_app:local_app_password@localhost:5433/personal_finance"
+    )
+    # Owner connection, used only by Alembic. Matches infrastructure/docker-compose.yml.
+    migration_database_url: str = (
         "postgresql+psycopg://finance_user:local_dev_password@localhost:5433/personal_finance"
     )
 

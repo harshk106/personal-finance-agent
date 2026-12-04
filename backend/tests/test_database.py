@@ -2,57 +2,52 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
-from app.db.session import get_db, get_engine
+from app.db.session import get_db
 from app.main import app
 
 client = TestClient(app)
 
 
-def _unreachable_db() -> Iterator[Session]:
+@pytest.fixture(autouse=True)
+def _reset_overrides() -> Iterator[None]:
+    yield
+    app.dependency_overrides.clear()
+
+
+def test_database_health_reports_unreachable() -> None:
     # Port 1 has no listener, so connecting fails with a real driver error.
     engine = create_engine(
         "postgresql+psycopg://nobody:nothing@127.0.0.1:1/none",
         connect_args={"connect_timeout": 2},
     )
-    with Session(engine) as session:
-        yield session
-    engine.dispose()
 
+    def unreachable_db() -> Iterator[Session]:
+        with Session(engine) as session:
+            yield session
 
-@pytest.fixture
-def database() -> None:
-    """Skip tests that need the Docker Postgres when it is not running."""
-    try:
-        with get_engine().connect():
-            pass
-    except OperationalError:
-        pytest.skip("PostgreSQL is not running (docker compose up -d in infrastructure/)")
-
-
-def test_database_health_reports_unreachable() -> None:
-    app.dependency_overrides[get_db] = _unreachable_db
-    try:
-        response = client.get("/health/db")
-    finally:
-        app.dependency_overrides.clear()
+    app.dependency_overrides[get_db] = unreachable_db
+    response = client.get("/health/db")
 
     assert response.status_code == 503
     assert response.json() == {"status": "unhealthy", "database": "unreachable"}
 
 
-def test_database_health_reports_reachable(database: None) -> None:
+def test_database_health_reports_reachable(app_engine: Engine) -> None:
+    def test_db() -> Iterator[Session]:
+        with Session(app_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = test_db
     response = client.get("/health/db")
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy", "database": "reachable"}
 
 
-def test_connects_to_the_project_database(database: None) -> None:
-    with get_engine().connect() as connection:
-        assert connection.execute(text("SELECT current_database()")).scalar_one() == (
-            "personal_finance"
-        )
+def test_application_connects_without_superuser_rights(app_engine: Engine) -> None:
+    query = text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+    with app_engine.connect() as connection:
+        assert connection.execute(query).one() == (False, False)

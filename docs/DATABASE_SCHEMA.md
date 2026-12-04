@@ -1,6 +1,6 @@
 # Database Schema — Personal Finance AI
 
-**Status:** Design (not yet migrated) · **Engine:** PostgreSQL 16 · **Migrations:** Alembic
+**Status:** §3 tables `users`, `financial_accounts`, `categories`, `import_jobs`, `transactions` and `audit_events` are migrated; the rest is design · **Engine:** PostgreSQL 16 · **Migrations:** Alembic
 
 ## 1. Conventions
 
@@ -130,17 +130,28 @@ counts rows as `duplicate_rows` instead of inserting them.
 
 ## 5. Row-Level Security
 
-RLS is a second safeguard behind application authorisation.
+RLS is a second safeguard behind application authorisation. Every table above has it enabled and
+forced.
 
 ```sql
-ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE transactions FORCE ROW LEVEL SECURITY;
 CREATE POLICY user_isolation ON transactions
-  USING (user_id = current_setting('app.current_user_id')::uuid);
+  USING      (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid)
+  WITH CHECK (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
 ```
 
-The backend sets `SET LOCAL app.current_user_id = '<uuid>'` at the start of each request
-transaction. The application connects as a non-superuser role without `BYPASSRLS`.
+- With no user set, queries return no rows and inserts fail.
+- The application connects as `finance_app`: not a superuser, no `BYPASSRLS`, not the table owner.
+  Call `set_current_user(session, user_id)` (`app/db/session.py`); it applies the setting to every
+  transaction of that session.
+- `categories`: rows with `user_id IS NULL` are readable by everyone and writable by no one through
+  the application.
+- Foreign key checks ignore RLS. Composite keys tie `import_jobs` and `transactions` to an account
+  (and import job) of the same user; a trigger restricts `category_id` and `parent_id` to the
+  user's own or system categories.
+- `audit_events` grants only `SELECT` and `INSERT`. Rows are removed only when the user is deleted.
+- `users.role` cannot be written by the application.
+- Login has to find a user by email before a user is set. The authentication work must add a narrow
+  mechanism for that (for example a `SECURITY DEFINER` function), not loosen the policy.
 
 ## 6. Planned before production
 

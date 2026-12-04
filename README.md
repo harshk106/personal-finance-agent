@@ -35,7 +35,15 @@ docker compose up -d
 docker compose ps          # finance_postgres should show (healthy)
 ```
 
-Connection (local dev only): `postgresql://finance_user:local_dev_password@localhost:5433/personal_finance`
+Local development roles (database `personal_finance` on `localhost:5433`):
+
+| Role | Used by | Rights |
+|---|---|---|
+| `finance_user` | Alembic (`MIGRATION_DATABASE_URL`) | Owner and superuser |
+| `finance_app` | The application (`DATABASE_URL`) | Restricted, subject to Row-Level Security |
+
+The first migration creates `finance_app`, so run `uv run alembic upgrade head` before starting the
+backend.
 
 ### 2. Backend
 
@@ -43,6 +51,7 @@ Connection (local dev only): `postgresql://finance_user:local_dev_password@local
 cd backend
 uv sync                    # creates .venv and installs dependencies
 cp .env.example .env       # optional local overrides
+uv run alembic upgrade head   # creates the tables and the application role
 uv run uvicorn app.main:app --reload --port 8000
 ```
 

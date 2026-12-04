@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal Finance AI: an account and expense manager with a conversational assistant, for a small group of beta users. Web app first, WhatsApp in V1.1.
 
-The repo is at an early stage. Most backend packages are empty and most of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
+The repo is at an early stage. The database layer exists, but services, ingestion and agents are empty and much of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
 
 ## Commands
 
@@ -31,9 +31,11 @@ uv run alembic revision --autogenerate -m "message"
 uv run alembic check       # fails if models and migrations differ
 ```
 
-Tests that need Postgres use the `database` fixture in `tests/test_database.py` and are skipped when it is not running, so check the skip count before trusting a green run.
+Tests that need Postgres use the fixtures in `tests/conftest.py`, which migrate a throwaway `personal_finance_test` database. They are skipped when Postgres is not running, so check the skip count before trusting a green run.
 
 The database is published on host port **5433** (5432 inside the container). New ORM models must subclass `app.db.base.Base` and be imported in `app/models/__init__.py`, or autogenerate misses them.
+
+Autogenerate does not produce security rules. A migration that adds a table must also grant privileges to the app role, enable and force RLS and create policies (see the initial migration). A table holding user data also needs composite foreign keys or a trigger for references to other owned rows, because foreign key checks ignore RLS.
 
 Frontend (Node 20.9+, from `frontend/`):
 
@@ -68,7 +70,7 @@ The frontend calls the backend over HTTP using `NEXT_PUBLIC_API_URL`; fetch help
 
 - The LLM never invents financial figures and never writes SQL. Every number in an answer traces to a tool call and its underlying records. When data is insufficient, the assistant says so.
 - Money is `NUMERIC(18,2)`, never float.
-- Every financial row carries `user_id`. Isolation is enforced in application authorisation and again by Postgres Row-Level Security: the app connects as a non-superuser role without `BYPASSRLS` and sets `SET LOCAL app.current_user_id` per request transaction.
+- Every financial row carries `user_id`. Isolation is enforced in application authorisation and again by Postgres Row-Level Security. The app connects as the restricted role `finance_app` (`DATABASE_URL`); only Alembic uses the owner (`MIGRATION_DATABASE_URL`). Call `set_current_user(session, user_id)` from `app/db/session.py`, otherwise user data is invisible.
 - Imports are idempotent through a transaction fingerprint that includes an occurrence index, so identical same-day transactions survive while re-uploads do not double count (`docs/DATABASE_SCHEMA.md` §4).
 - `amount` is always positive. `direction` (CREDIT/DEBIT) is separate from `transaction_type` (INCOME/EXPENSE/TRANSFER/REFUND/FEE). Keep `raw_description` unchanged alongside normalised fields.
 - Accounting conventions (`docs/EVALUATION.md` §5): FEE counts as expense; own-account transfers and credit card payments are TRANSFER and excluded from income and expense; refunds reduce expense in the original category in the month received; savings = income − expenses.
