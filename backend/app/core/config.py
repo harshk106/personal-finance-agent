@@ -12,9 +12,9 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "local"
 
-    # Matches infrastructure/docker-compose.yml. Wired to SQLAlchemy/Alembic on Day 2.
+    # Matches infrastructure/docker-compose.yml.
     database_url: str = (
-        "postgresql+psycopg://finance_user:local_dev_password@localhost:5432/personal_finance"
+        "postgresql+psycopg://finance_user:local_dev_password@localhost:5433/personal_finance"
     )
 
     # Origins allowed to call the API from a browser (the Next.js dev server).

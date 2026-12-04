@@ -17,7 +17,7 @@ Deliverable: a user can sign in and view their empty financial dashboard.
 - [x] Next.js + TypeScript frontend with landing page
 - [x] Frontend and backend running together (landing page shows backend health)
 - [x] README setup instructions
-- [ ] Day 2: SQLAlchemy engine/session + Alembic wired to Postgres, DB health check
+- [x] Day 2: SQLAlchemy engine/session + Alembic wired to Postgres, DB health check
 - [ ] Initial migration: users, financial_accounts, categories, import_jobs, transactions, audit_events
 - [ ] RLS policies and a non-superuser app role
 - [ ] User authentication (registration, login, session/JWT)
@@ -63,3 +63,4 @@ Deliverable: private beta release.
 | Date | Work | Notes |
 |---|---|---|
 | 2026-12-03 | Day 1 foundation | Monorepo, FastAPI health + tests, Postgres 16 compose, Next.js landing, docs |
+| 2026-12-03 | Day 2 database wiring | SQLAlchemy engine/session, Alembic (no migrations yet), `/health/db`; local Postgres on host port 5433 |

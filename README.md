@@ -13,7 +13,7 @@ personal-finance-ai/
 ├── backend/          FastAPI app (Python 3.12, uv)
 │   ├── app/          api/routes, core, db, models, schemas, services, agents, ingestion
 │   ├── tests/
-│   └── alembic/      migrations (wired up on Day 2)
+│   └── alembic/      database migrations
 ├── frontend/         Next.js + TypeScript + Tailwind (App Router, src/)
 ├── infrastructure/   docker-compose.yml (PostgreSQL 16)
 └── docs/             PRD, ARCHITECTURE, DATABASE_SCHEMA, IMPLEMENTATION_PLAN, EVALUATION
@@ -35,7 +35,7 @@ docker compose up -d
 docker compose ps          # finance_postgres should show (healthy)
 ```
 
-Connection (local dev only): `postgresql://finance_user:local_dev_password@localhost:5432/personal_finance`
+Connection (local dev only): `postgresql://finance_user:local_dev_password@localhost:5433/personal_finance`
 
 ### 2. Backend
 
@@ -47,7 +47,15 @@ uv run uvicorn app.main:app --reload --port 8000
 ```
 
 - Health: http://localhost:8000/health → `{"status":"healthy","application":"personal-finance-ai","version":"0.1.0"}`
+- Database health: http://localhost:8000/health/db → 200 when Postgres is reachable, 503 when not
 - API docs: http://localhost:8000/docs
+
+Migrations (database must be running):
+
+```bash
+uv run alembic upgrade head                          # apply migrations
+uv run alembic revision --autogenerate -m "message"  # create one from model changes
+```
 
 Tests and lint:
 

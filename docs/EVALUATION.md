@@ -65,7 +65,7 @@ Engineering targets to validate, not claimed product performance.
 
 | Area | Status |
 |---|---|
-| Backend smoke tests (`/health`, OpenAPI) | Passing (2 tests) |
+| Backend smoke tests (`/health`, `/health/db`, OpenAPI) | Passing (5 tests) |
 | Synthetic dataset | Not started (Week 1) |
 | Ingestion idempotency tests | Not started (Week 2) |
 | Golden set | Not started (Week 4) |
