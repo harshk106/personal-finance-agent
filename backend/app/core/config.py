@@ -2,7 +2,10 @@
 
 from functools import lru_cache
 
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_LOCAL_TOKEN_SECRET = "local-development-only-secret-do-not-deploy"
 
 
 class Settings(BaseSettings):
@@ -23,6 +26,21 @@ class Settings(BaseSettings):
 
     # Origins allowed to call the API from a browser (the Next.js dev server).
     cors_origins: list[str] = ["http://localhost:3000"]
+
+    # Signs session tokens. Must be replaced outside local development.
+    token_secret: SecretStr = SecretStr(_LOCAL_TOKEN_SECRET)
+    session_hours: int = 12
+
+    @property
+    def is_local(self) -> bool:
+        return self.environment == "local"
+
+    @model_validator(mode="after")
+    def require_real_secret_outside_local(self) -> "Settings":
+        secret = self.token_secret.get_secret_value()
+        if not self.is_local and (secret == _LOCAL_TOKEN_SECRET or len(secret) < 32):
+            raise ValueError("TOKEN_SECRET must be a private value of at least 32 characters.")
+        return self
 
 
 @lru_cache

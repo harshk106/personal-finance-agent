@@ -58,6 +58,10 @@ uv run uvicorn app.main:app --reload --port 8000
 - Health: http://localhost:8000/health → `{"status":"healthy","application":"personal-finance-ai","version":"0.1.0"}`
 - Database health: http://localhost:8000/health/db → 200 when Postgres is reachable, 503 when not
 - API docs: http://localhost:8000/docs
+- Authentication: `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
+
+Outside local development, set `ENVIRONMENT` and a private `TOKEN_SECRET`; the app refuses to start
+without one. Registration is currently open to anyone who can reach the API.
 
 Migrations (database must be running):
 

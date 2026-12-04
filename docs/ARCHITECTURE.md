@@ -126,5 +126,8 @@ Proactive messages use approved templates; previews avoid sensitive details and 
 - Postgres 16 via `infrastructure/docker-compose.yml` (host port 5433).
 - SQLAlchemy engine and per-request sessions in `app/db/`; `GET /health/db` checks connectivity.
 - Initial migration: six core tables with Row-Level Security; the app uses a restricted role.
-- No authentication or financial services yet.
+- Authentication API: `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`. Argon2 password
+  hashes; a signed token in an HttpOnly, SameSite=Lax cookie that points to a revocable row in
+  `auth_sessions`; origin check on state-changing requests; failed logins limited per process.
+- No sign-in screens or financial services yet.
 - Next.js landing page calls `/health` and shows backend status.

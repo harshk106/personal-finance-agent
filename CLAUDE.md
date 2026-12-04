@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal Finance AI: an account and expense manager with a conversational assistant, for a small group of beta users. Web app first, WhatsApp in V1.1.
 
-The repo is at an early stage. The database layer exists, but services, ingestion and agents are empty and much of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
+The repo is at an early stage. The database layer and authentication API exist, but financial services, ingestion and agents are empty and much of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
 
 ## Commands
 
@@ -63,6 +63,8 @@ Backend layers under `backend/app/`:
 - `agents/`: LangGraph graph and typed tool wrappers that call services. Agents never touch the database directly.
 
 Dependency direction is `api` → `services` → `models`/`db`.
+
+Authentication: any route that touches user data takes `CurrentUser` (`app/api/dependencies.py`), which verifies the session cookie and scopes the request's database session to that user. The token only names a row in `auth_sessions`, so deleting the row signs out. State-changing requests from origins outside `CORS_ORIGINS` are refused. Browser calls from the frontend need `credentials: "include"`.
 
 The frontend calls the backend over HTTP using `NEXT_PUBLIC_API_URL`; fetch helpers and response types live in `frontend/src/lib/api.ts`. The backend allows that browser origin through `CORS_ORIGINS`.
 

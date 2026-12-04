@@ -20,7 +20,9 @@ Deliverable: a user can sign in and view their empty financial dashboard.
 - [x] Day 2: SQLAlchemy engine/session + Alembic wired to Postgres, DB health check
 - [x] Initial migration: users, financial_accounts, categories, import_jobs, transactions, audit_events
 - [x] RLS policies and a non-superuser app role
-- [ ] User authentication (registration, login, session/JWT)
+- [x] User authentication (registration, login, session/JWT) — API only; screens come with the dashboard
+- [ ] Invite-only registration (required before anyone else can reach the app)
+- [ ] Password reset
 - [ ] Empty dashboard page behind auth
 - [ ] Synthetic transaction dataset generator
 
@@ -65,3 +67,4 @@ Deliverable: private beta release.
 | 2026-12-03 | Day 1 foundation | Monorepo, FastAPI health + tests, Postgres 16 compose, Next.js landing, docs |
 | 2026-12-03 | Day 2 database wiring | SQLAlchemy engine/session, Alembic (no migrations yet), `/health/db`; local Postgres on host port 5433 |
 | 2026-12-04 | Initial schema and RLS | Six tables, `finance_app` role, isolation tests on a throwaway database |
+| 2026-12-04 | Authentication API | Own email/password login, Argon2 hashes, revocable sessions in an HttpOnly cookie |

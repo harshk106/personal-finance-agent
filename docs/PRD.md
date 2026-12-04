@@ -106,6 +106,6 @@ See `EVALUATION.md` §4. The product is not "done" merely because it answers que
 ## 9. Open questions
 
 - LLM provider for v1 (Amazon Bedrock vs. another provider).
-- Authentication approach (self-managed JWT vs. a managed identity provider).
+- ~~Authentication approach~~ Decided 2026-12-04: self-managed email and password.
 - Supported banks and statement formats for the first beta cohort.
 - Employer outside-work / IP policy check before any commercialisation.

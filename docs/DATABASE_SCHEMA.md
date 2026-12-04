@@ -1,6 +1,6 @@
 # Database Schema — Personal Finance AI
 
-**Status:** §3 tables `users`, `financial_accounts`, `categories`, `import_jobs`, `transactions` and `audit_events` are migrated; the rest is design · **Engine:** PostgreSQL 16 · **Migrations:** Alembic
+**Status:** §3 tables `users`, `financial_accounts`, `categories`, `import_jobs`, `transactions`, `audit_events` and `auth_sessions` are migrated; the rest is design · **Engine:** PostgreSQL 16 · **Migrations:** Alembic
 
 ## 1. Conventions
 
@@ -42,6 +42,16 @@ erDiagram
 | phone_verified_at | timestamptz | |
 | role | text | `USER` / `ADMIN` |
 | created_at | timestamptz | |
+
+### auth_sessions
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | carried in the signed session token |
+| user_id | uuid FK | |
+| expires_at | timestamptz | |
+| created_at | timestamptz | |
+
+Deleting a row signs that browser out. The application role has no `UPDATE` on this table.
 
 ### financial_accounts
 | Column | Type | Notes |
@@ -150,8 +160,9 @@ CREATE POLICY user_isolation ON transactions
   user's own or system categories.
 - `audit_events` grants only `SELECT` and `INSERT`. Rows are removed only when the user is deleted.
 - `users.role` cannot be written by the application.
-- Login has to find a user by email before a user is set. The authentication work must add a narrow
-  mechanism for that (for example a `SECURITY DEFINER` function), not loosen the policy.
+- Login has to find a user by email before a user is set. The `SECURITY DEFINER` function
+  `find_login(email)` returns only the id and password hash for one exact email. It runs as the
+  migration owner, which must be able to bypass RLS; check this when choosing a managed database.
 
 ## 6. Planned before production
 

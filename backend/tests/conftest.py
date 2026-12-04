@@ -5,12 +5,17 @@ from pathlib import Path
 
 import pytest
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from alembic import command
+from app.api.routes.auth import login_limiter
 from app.core.config import get_settings
+from app.db.session import get_db
+from app.main import app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TEST_DATABASE = "personal_finance_test"
@@ -65,3 +70,19 @@ def owner_engine(alembic_config: Config) -> Iterator[Engine]:
     engine = create_engine(_owner_url(TEST_DATABASE))
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def client(app_engine: Engine, owner_engine: Engine) -> Iterator[TestClient]:
+    """The API wired to the test database. All users are removed afterwards."""
+
+    def test_db() -> Iterator[Session]:
+        with Session(app_engine, expire_on_commit=False) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = test_db
+    login_limiter.reset()
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+    with owner_engine.begin() as connection:
+        connection.execute(text("TRUNCATE users CASCADE"))

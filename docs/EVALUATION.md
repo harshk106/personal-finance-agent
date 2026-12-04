@@ -67,6 +67,8 @@ Engineering targets to validate, not claimed product performance.
 |---|---|
 | Backend smoke tests (`/health`, `/health/db`, OpenAPI) | Passing |
 | Database isolation and integrity tests (RLS) | Passing |
+| Authentication tests | Passing |
+| Live API and browser checks (2026-12-04) | Passing after fixing crashes on unstorable text, a log leak and a login-limit race |
 | Synthetic dataset | Not started (Week 1) |
 | Ingestion idempotency tests | Not started (Week 2) |
 | Golden set | Not started (Week 4) |
