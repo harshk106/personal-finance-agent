@@ -32,7 +32,7 @@ Deliverable: a user can upload a statement and see imported transactions.
 - [x] CSV parser · [x] Excel parser · [ ] PDF statement parser
 - [x] Transaction normalisation · [x] Fingerprinting and duplicate detection
 - [x] Import validation and error reporting · [ ] Encrypted file storage (files are not kept yet)
-- [ ] Undo or delete an import
+- [x] Undo or delete an import
 - [ ] Celery + Redis for background imports
 
 ## Week 3 — Financial analytics
@@ -71,3 +71,4 @@ Deliverable: private beta release.
 | 2026-12-04 | Initial schema and RLS | Six tables, `finance_app` role, isolation tests on a throwaway database |
 | 2026-12-04 | Authentication API | Own email/password login, Argon2 hashes, revocable sessions in an HttpOnly cookie |
 | 2026-12-04 | Statement upload to dashboard | CSV/XLSX import, rule-based and custom categories, monthly and category charts, user guide |
+| 2026-12-05 | Undo an upload | `DELETE /imports/{id}` removes the upload and the rows it added; recent uploads list on the dashboard |

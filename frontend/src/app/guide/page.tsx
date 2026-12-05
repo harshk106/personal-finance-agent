@@ -30,7 +30,9 @@ const SECTIONS = [
   {
     title: "4. Upload it",
     points: [
-      "Choose the right account and the file, then Upload. An upload cannot be undone yet.",
+      "Choose the right account and the file, then Upload.",
+      "Picked the wrong account? Choose Undo next to the file under Recent uploads (the 20 most recent are listed), then upload it again.",
+      "Undo deletes the transactions that upload added, including category changes you made to them. If a later statement overlapped it, upload that later one again to bring back the shared rows.",
       "Uploading the same or an overlapping statement does not count anything twice.",
       "Rows that cannot be read are listed with their row number and the reason.",
       "Your file is read once and not stored. The transactions in it are saved.",

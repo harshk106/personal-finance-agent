@@ -10,6 +10,7 @@ import {
   type Account,
   type Category,
   type CategoryTotal,
+  type ImportResult,
   type MonthTotals,
   type Transaction,
   type User,
@@ -18,10 +19,17 @@ import { money, monthLabel } from "@/lib/format";
 
 import { Categories } from "./Categories";
 import { CategoryChart, MonthlyChart } from "./Charts";
+import { ImportHistory } from "./ImportHistory";
 import { Transactions } from "./Transactions";
 import { UploadPanel } from "./UploadPanel";
 
-type Overview = { user: User; accounts: Account[]; categories: Category[]; months: MonthTotals[] };
+type Overview = {
+  user: User;
+  accounts: Account[];
+  categories: Category[];
+  months: MonthTotals[];
+  imports: ImportResult[];
+};
 type Detail = {
   month: string;
   totals: CategoryTotal[];
@@ -30,13 +38,14 @@ type Detail = {
 };
 
 async function fetchOverview(): Promise<Overview> {
-  const [user, accounts, categories, months] = await Promise.all([
+  const [user, accounts, categories, months, imports] = await Promise.all([
     api.me(),
     api.accounts(),
     api.categories(),
     api.months(),
+    api.imports(),
   ]);
-  return { user, accounts, categories, months };
+  return { user, accounts, categories, months, imports };
 }
 
 export function Dashboard() {
@@ -137,6 +146,13 @@ export function Dashboard() {
       )}
 
       <UploadPanel accounts={overview.accounts} onChanged={loadOverview} />
+
+      <ImportHistory
+        imports={overview.imports}
+        accounts={overview.accounts}
+        onUndone={loadOverview}
+        onError={fail}
+      />
 
       {!current ? (
         <p className={`${card} text-sm text-foreground/70`}>

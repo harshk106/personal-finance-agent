@@ -75,6 +75,11 @@ def list_imports(me: CurrentUser, db: DbSession):
     return imports.list_imports(db, me.user.id)
 
 
+@router.delete("/imports/{import_id}", status_code=204, tags=["imports"])
+def undo_import(import_id: uuid.UUID, me: CurrentUser, db: DbSession) -> None:
+    imports.undo_import(db, me.user.id, import_id)
+
+
 def _transaction(row: Transaction, category_name: str | None) -> TransactionResponse:
     fields = TransactionResponse.model_fields.keys() - {"category_name"}
     values = {name: getattr(row, name) for name in fields}

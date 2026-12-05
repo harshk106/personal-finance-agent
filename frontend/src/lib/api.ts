@@ -66,6 +66,10 @@ export type Category = {
   user_id: string | null;
 };
 export type ImportResult = {
+  id: string;
+  account_id: string;
+  file_name: string;
+  created_at: string;
   successful_rows: number;
   duplicate_rows: number;
   failed_rows: number;
@@ -113,6 +117,8 @@ export const api = {
     form.set("file", file);
     return request<ImportResult>("/imports", { method: "POST", body: form });
   },
+  imports: () => request<ImportResult[]>("/imports"),
+  undoImport: (id: string) => request<void>(`/imports/${id}`, { method: "DELETE" }),
   transactions: (month: string, limit: number) =>
     request<{ items: Transaction[]; total: number }>(
       `/transactions?month=${month}&limit=${limit}`,

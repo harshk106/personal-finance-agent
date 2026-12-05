@@ -34,7 +34,9 @@ Choose the account and the file, then **Upload**. The app tells you how many row
 - **already imported**: skipped, so uploading the same or an overlapping statement does not count anything twice
 - **not readable**: listed with the row number and the reason
 
-Check that you picked the right account. An upload cannot be undone yet.
+Check that you picked the right account. If you picked the wrong one, choose **Undo** next to the file under **Recent uploads**, then upload it again. The 20 most recent uploads are listed.
+
+Undo deletes the transactions that upload added, including category changes you made to them. If a later statement overlapped it, upload that later statement again to bring back the shared rows.
 
 Your file is read once and not stored. The transactions in it are saved.
 

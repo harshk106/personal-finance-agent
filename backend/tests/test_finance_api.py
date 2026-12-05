@@ -196,3 +196,43 @@ def test_invalid_accounts_are_rejected(me: TestClient, extra: dict[str, str]) ->
 @pytest.mark.parametrize("month", ["2026-13", "nov", "0000-01"])
 def test_invalid_month_is_rejected(me: TestClient, month: str) -> None:
     assert me.get("/analytics/categories", params={"month": month}).status_code == 422
+
+
+def test_undoing_an_upload_removes_only_its_rows(me: TestClient) -> None:
+    account = _account(me)
+    first = _upload(me, account).json()
+    extra = SAMPLE + b"29/11/2026,NEW CAFE,U1200,100.00,\n"
+    second = _upload(me, account, extra).json()
+
+    assert me.delete(f"/imports/{second['id']}").status_code == 204
+
+    assert me.get("/transactions").json()["total"] == 18
+    assert [job["id"] for job in me.get("/imports").json()] == [first["id"]]
+    assert me.get("/analytics/months").json()[1]["expense"] == "29347.95"
+
+
+def test_an_undone_statement_can_be_uploaded_again(me: TestClient) -> None:
+    account = _account(me)
+    job = _upload(me, account).json()
+
+    me.delete(f"/imports/{job['id']}")
+
+    assert me.get("/analytics/months").json() == []
+    assert me.delete(f"/imports/{job['id']}").status_code == 404
+    assert _upload(me, account).json()["successful_rows"] == 18
+
+
+def test_another_user_cannot_undo_an_upload(me: TestClient) -> None:
+    job = _upload(me, _account(me)).json()
+
+    with TestClient(app) as other:
+        _sign_up(other, "ravi@example.com")
+        assert other.delete(f"/imports/{job['id']}").status_code == 404
+
+    assert (
+        me.post(
+            "/auth/login", json={"email": "asha@example.com", "password": "synthetic-pass-123"}
+        ).status_code
+        == 200
+    )
+    assert me.get("/transactions").json()["total"] == 18

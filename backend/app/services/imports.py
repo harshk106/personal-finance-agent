@@ -5,7 +5,7 @@ import uuid
 from dataclasses import asdict
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from app.ingestion.parser import parse_statement
 from app.models import Category, ImportJob, Transaction
 from app.services import accounts, audit
 from app.services.categorisation import classify
+from app.services.errors import NotFound
 
 _MAX_REPORTED_ERRORS = 50
 
@@ -90,3 +91,21 @@ def import_statement(
 def list_imports(db: Session, user_id: uuid.UUID) -> list[ImportJob]:
     query = select(ImportJob).where(ImportJob.user_id == user_id)
     return list(db.scalars(query.order_by(ImportJob.created_at.desc()).limit(20)))
+
+
+def undo_import(db: Session, user_id: uuid.UUID, import_id: uuid.UUID) -> None:
+    """Delete an upload and the transactions it added, so the file can be uploaded again.
+
+    Rows that a later overlapping upload skipped as duplicates belong to this one and go too.
+    """
+    owned = select(ImportJob).where(ImportJob.id == import_id, ImportJob.user_id == user_id)
+    job = db.scalar(owned.with_for_update())
+    if job is None:
+        raise NotFound("Upload not found")
+    added = delete(Transaction).where(
+        Transaction.user_id == user_id, Transaction.import_id == job.id
+    )
+    removed = len(db.execute(added.returning(Transaction.id)).all())
+    db.delete(job)
+    audit.record(db, user_id, "import.undone", "import_job", job.id, {"removed": removed})
+    db.commit()
