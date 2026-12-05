@@ -74,7 +74,8 @@ def _seed(engine: Engine) -> Seed:
 def users(app_engine: Engine, owner_engine: Engine) -> Iterator[tuple[Seed, Seed]]:
     yield _seed(app_engine), _seed(app_engine)
     with owner_engine.begin() as connection:
-        connection.execute(text("TRUNCATE users, categories CASCADE"))
+        connection.execute(text("DELETE FROM users"))
+        connection.execute(text("DELETE FROM categories WHERE name = 'Test default'"))
 
 
 @pytest.fixture
@@ -87,9 +88,15 @@ def as_a(app_engine: Engine, users: tuple[Seed, Seed]) -> Iterator[Session]:
 ALL_MODELS = [User, FinancialAccount, Category, ImportJob, Transaction, AuditEvent]
 
 
+def _count_owned(model: type):
+    """Count rows that belong to someone, leaving out the default categories."""
+    owner = model.id if model is User else model.user_id
+    return select(func.count()).select_from(model).where(owner.is_not(None))
+
+
 @pytest.mark.parametrize("model", ALL_MODELS)
 def test_user_sees_only_their_own_rows(as_a: Session, model: type) -> None:
-    assert as_a.scalar(select(func.count()).select_from(model)) == 1
+    assert as_a.scalar(_count_owned(model)) == 1
 
 
 @pytest.mark.parametrize("model", ALL_MODELS)
@@ -97,7 +104,7 @@ def test_nothing_is_visible_without_a_user(
     app_engine: Engine, users: tuple[Seed, Seed], model: type
 ) -> None:
     with Session(app_engine) as session:
-        assert session.scalar(select(func.count()).select_from(model)) == 0
+        assert session.scalar(_count_owned(model)) == 0
 
 
 def test_user_context_survives_commit_and_does_not_leak(
@@ -148,7 +155,7 @@ def test_system_categories_are_usable_but_read_only(
     owner_engine: Engine, as_a: Session, users: tuple[Seed, Seed]
 ) -> None:
     with Session(owner_engine, expire_on_commit=False) as owner:
-        system = Category(name="Groceries", category_type="EXPENSE")
+        system = Category(name="Test default", category_type="EXPENSE")
         owner.add(system)
         owner.commit()
 
@@ -211,7 +218,7 @@ def test_deleting_an_account_removes_only_that_users_data(
     as_a.commit()
     with Session(owner_engine) as owner:
         for model in ALL_MODELS:
-            assert owner.scalar(select(func.count()).select_from(model)) == 1
+            assert owner.scalar(_count_owned(model)) == 1
 
 
 def test_every_table_forces_row_level_security(owner_engine: Engine) -> None:

@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import { BackendStatus } from "@/components/BackendStatus";
+import { button, quietButton } from "@/components/ui";
 
 const capabilities = [
   { title: "Track expenses", body: "See where your money goes, by category and merchant." },
@@ -17,6 +20,17 @@ export default function Home() {
         <p className="text-xl text-foreground/70 sm:text-2xl">
           Your money, one intelligent assistant.
         </p>
+        <nav className="flex flex-wrap items-center gap-3">
+          <Link href="/register" className={button}>
+            Create account
+          </Link>
+          <Link href="/login" className={quietButton}>
+            Sign in
+          </Link>
+          <Link href="/guide" className="text-sm underline">
+            User guide
+          </Link>
+        </nav>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">

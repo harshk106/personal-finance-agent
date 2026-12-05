@@ -129,5 +129,9 @@ Proactive messages use approved templates; previews avoid sensitive details and 
 - Authentication API: `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`. Argon2 password
   hashes; a signed token in an HttpOnly, SameSite=Lax cookie that points to a revocable row in
   `auth_sessions`; origin check on state-changing requests; failed logins limited per process.
-- No sign-in screens or financial services yet.
+- Statement import (CSV, XLSX) runs inside the request; the uploaded file is not stored.
+- Services for accounts, categories, imports, transactions and analytics; totals are computed only
+  in `services/analytics.py`.
+- Next.js screens: sign in, register, dashboard with charts, user guide. Charts are plain HTML/CSS.
+- No AI assistant, WhatsApp, PDF import, budgets or background jobs yet.
 - Next.js landing page calls `/health` and shows backend status.

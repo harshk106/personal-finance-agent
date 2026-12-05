@@ -3,10 +3,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import OperationalError
 
-from app.api.errors import database_unavailable_handler, validation_error_handler
-from app.api.routes import auth, health
+from app.api.errors import (
+    database_unavailable_handler,
+    service_error_handler,
+    validation_error_handler,
+)
+from app.api.routes import auth, finance, health
 from app.core.config import get_settings
 from app.core.csrf import OriginCheckMiddleware
+from app.ingestion.parser import StatementError
+from app.services.errors import Conflict, Invalid, NotFound
 
 settings = get_settings()
 
@@ -30,4 +36,8 @@ app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(OperationalError, database_unavailable_handler)
 
 app.include_router(health.router)
+for service_error in (NotFound, Conflict, Invalid, StatementError):
+    app.add_exception_handler(service_error, service_error_handler)
+
 app.include_router(auth.router)
+app.include_router(finance.router)

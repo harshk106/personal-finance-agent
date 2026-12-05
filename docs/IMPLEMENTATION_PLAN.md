@@ -23,23 +23,25 @@ Deliverable: a user can sign in and view their empty financial dashboard.
 - [x] User authentication (registration, login, session/JWT) — API only; screens come with the dashboard
 - [ ] Invite-only registration (required before anyone else can reach the app)
 - [ ] Password reset
-- [ ] Empty dashboard page behind auth
+- [x] Dashboard page behind auth, with sign-in and register screens
 - [ ] Synthetic transaction dataset generator
 
 ## Week 2 — Financial ingestion
 Deliverable: a user can upload a statement and see imported transactions.
 
-- [ ] CSV parser · [ ] Excel parser · [ ] PDF statement parser
-- [ ] Transaction normalisation · [ ] Fingerprinting and duplicate detection
-- [ ] Import validation and error reporting · [ ] Encrypted file storage
+- [x] CSV parser · [x] Excel parser · [ ] PDF statement parser
+- [x] Transaction normalisation · [x] Fingerprinting and duplicate detection
+- [x] Import validation and error reporting · [ ] Encrypted file storage (files are not kept yet)
+- [ ] Undo or delete an import
 - [ ] Celery + Redis for background imports
 
 ## Week 3 — Financial analytics
 Deliverable: a working expense manager without AI.
 
-- [ ] Rule-based expense categorisation · [ ] Merchant normalisation
-- [ ] Monthly expense summaries · [ ] Income and cash-flow calculations
-- [ ] Category analytics · [ ] Dashboard charts · [ ] Basic budgets
+- [x] Rule-based expense categorisation · [ ] Merchant normalisation
+- [x] Monthly expense summaries · [x] Income and cash-flow calculations
+- [x] Category analytics · [x] Dashboard charts · [ ] Basic budgets
+- [x] Custom categories and user guide
 
 ## Week 4 — AI assistant
 Deliverable: users ask financial questions and get accurate, traceable answers.
@@ -68,3 +70,4 @@ Deliverable: private beta release.
 | 2026-12-03 | Day 2 database wiring | SQLAlchemy engine/session, Alembic (no migrations yet), `/health/db`; local Postgres on host port 5433 |
 | 2026-12-04 | Initial schema and RLS | Six tables, `finance_app` role, isolation tests on a throwaway database |
 | 2026-12-04 | Authentication API | Own email/password login, Argon2 hashes, revocable sessions in an HttpOnly cookie |
+| 2026-12-04 | Statement upload to dashboard | CSV/XLSX import, rule-based and custom categories, monthly and category charts, user guide |

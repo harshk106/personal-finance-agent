@@ -85,4 +85,4 @@ def client(app_engine: Engine, owner_engine: Engine) -> Iterator[TestClient]:
     yield TestClient(app)
     app.dependency_overrides.clear()
     with owner_engine.begin() as connection:
-        connection.execute(text("TRUNCATE users CASCADE"))
+        connection.execute(text("DELETE FROM users"))

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal Finance AI: an account and expense manager with a conversational assistant, for a small group of beta users. Web app first, WhatsApp in V1.1.
 
-The repo is at an early stage. The database layer and authentication API exist, but financial services, ingestion and agents are empty and much of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
+The repo is at an early stage. Authentication, CSV/XLSX statement import, categories, totals and the dashboard exist; agents, WhatsApp, PDF import and budgets do not and much of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
 
 ## Commands
 
@@ -67,6 +67,14 @@ Dependency direction is `api` → `services` → `models`/`db`.
 Authentication: any route that touches user data takes `CurrentUser` (`app/api/dependencies.py`), which verifies the session cookie and scopes the request's database session to that user. The token only names a row in `auth_sessions`, so deleting the row signs out. State-changing requests from origins outside `CORS_ORIGINS` are refused. Browser calls from the frontend need `credentials: "include"`.
 
 The frontend calls the backend over HTTP using `NEXT_PUBLIC_API_URL`; fetch helpers and response types live in `frontend/src/lib/api.ts`. The backend allows that browser origin through `CORS_ORIGINS`.
+
+Statement flow: `ingestion/parser.py` (refuses to guess) → `ingestion/fingerprint.py` → `services/imports.py`, which categorises with `services/categorisation.py`. Totals come only from `services/analytics.py`; the frontend displays the backend's decimal strings and never adds money up.
+
+`frontend/public/sample-statement.csv` is also the fixture for `tests/test_finance_api.py`, whose expected figures were added up by hand. Default categories are seeded by a migration, so tests clean up with `DELETE FROM users`, never `TRUNCATE ... CASCADE`.
+
+The user guide exists twice: `docs/USER_GUIDE.md` and `frontend/src/app/guide/page.tsx`. Change both.
+
+On Windows, `uvicorn --reload` can hang at "Reloading..." and keep serving old code; restart it if new routes return 404.
 
 ## Invariants
 

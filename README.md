@@ -109,5 +109,7 @@ Use three terminals: `docker compose up -d` in `infrastructure/`, the uvicorn co
 - Idempotent imports: re-uploading a statement never double counts.
 - Synthetic data in development. Never log account numbers or statement contents.
 
+Beta users should read [the user guide](docs/USER_GUIDE.md).
+
 See `docs/` for the full product and technical design, and `docs/IMPLEMENTATION_PLAN.md` for
 progress.

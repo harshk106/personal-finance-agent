@@ -7,6 +7,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
+from app.ingestion.parser import StatementError
+from app.services.errors import Conflict, Invalid, NotFound
+
 logger = logging.getLogger(__name__)
 
 
@@ -29,3 +32,16 @@ async def database_unavailable_handler(request: Request, error: OperationalError
         {"detail": "Service temporarily unavailable"},
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
     )
+
+
+_SERVICE_STATUS = {
+    NotFound: status.HTTP_404_NOT_FOUND,
+    Conflict: status.HTTP_409_CONFLICT,
+    Invalid: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    StatementError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+}
+
+
+async def service_error_handler(request: Request, error: Exception) -> JSONResponse:
+    """These messages are written for users and contain no statement data."""
+    return JSONResponse({"detail": str(error)}, status_code=_SERVICE_STATUS[type(error)])
