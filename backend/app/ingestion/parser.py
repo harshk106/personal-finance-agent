@@ -1,4 +1,4 @@
-"""Read bank and card statements (CSV, XLSX) into validated rows.
+"""Read bank and card statements (CSV, XLSX, XLS) into validated rows.
 
 Nothing is guessed: a row that cannot be read exactly is reported as an error, and a file whose
 debits cannot be told from its credits is refused.
@@ -12,10 +12,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
+import xlrd
 from openpyxl import load_workbook
 
 MAX_ROWS = 10_000
 _HEADER_SEARCH_ROWS = 40
+_OLE_SIGNATURE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # a genuine old Excel file
 _PAISA = Decimal("0.01")
 _MAX_AMOUNT = Decimal("9999999999999999.99")
 
@@ -30,6 +32,8 @@ _COLUMNS = {
     "credit": ("credit", "credit amount", "credit amt", "deposit", "deposits", "deposit amt",
                "deposit amount", "cr"),
     "amount": ("amount", "transaction amount", "amt"),
+    "balance": ("closing balance", "balance", "available balance", "running balance",
+                "balance amt", "balance amount"),
     "type": ("dr cr", "cr dr", "debit credit", "type", "transaction type"),
     "reference": ("chq ref no", "ref no cheque no", "ref no", "reference no", "reference number",
                   "reference", "utr", "utr no", "transaction id", "chq no", "cheque no"),
@@ -64,6 +68,8 @@ class ParsedStatement:
     file_type: str
     rows: list[ParsedRow]
     errors: list[RowError]
+    # (amount, date) of the bank's balance after the latest row, if the statement shows it.
+    closing_balance: tuple[Decimal, date] | None = None
 
 
 def parse_statement(file_name: str, content: bytes) -> ParsedStatement:
@@ -72,8 +78,10 @@ def parse_statement(file_name: str, content: bytes) -> ParsedStatement:
         file_type, table = "CSV", _read_csv(content)
     elif extension == "xlsx":
         file_type, table = "XLSX", _read_xlsx(content)
+    elif extension == "xls":
+        file_type, table = "XLS", _read_xls(content)
     else:
-        raise StatementError("Upload a .csv or .xlsx statement. PDF is not supported yet.")
+        raise StatementError("Upload a .csv, .xlsx or .xls statement. PDF is not supported yet.")
 
     header_index, columns = _find_header(table)
     data = table[header_index + 1 :]
@@ -84,6 +92,7 @@ def parse_statement(file_name: str, content: bytes) -> ParsedStatement:
 
     rows: list[ParsedRow] = []
     errors: list[RowError] = []
+    balances: list[tuple[date, object]] = []
     for number, cells in enumerate(data, start=header_index + 2):
         try:
             row = _parse_row(cells, columns)
@@ -92,9 +101,24 @@ def parse_statement(file_name: str, content: bytes) -> ParsedStatement:
             continue
         if row:
             rows.append(row)
+            balances.append((row.transaction_date, _cell(cells, columns.get("balance"))))
     if not rows and not errors:
         raise StatementError("No transactions were found below the column headings.")
-    return ParsedStatement(file_type, rows, errors)
+    return ParsedStatement(file_type, rows, errors, _closing_balance(balances))
+
+
+def _closing_balance(balances: list[tuple[date, object]]) -> tuple[Decimal, date] | None:
+    """Statements run oldest or newest first. A single day does not show which, so skip it."""
+    if not balances or balances[0][0] == balances[-1][0]:
+        return None
+    day, value = max(balances[0], balances[-1], key=lambda entry: entry[0])
+    try:
+        amount, marker = _parse_amount(value)
+    except ValueError:
+        return None
+    if amount is None:
+        return None
+    return (-abs(amount) if marker == "DEBIT" else amount), day
 
 
 def _read_csv(content: bytes) -> list[list[object]]:
@@ -126,6 +150,47 @@ def _read_xlsx(content: bytes) -> list[list[object]]:
         raise
     except Exception:  # openpyxl raises many unrelated types for damaged files
         raise StatementError("The Excel file is damaged or password protected.") from None
+
+
+def _read_xls(content: bytes) -> list[list[object]]:
+    """Banks put different things in files named .xls, so look at the content."""
+    if content.startswith(b"PK"):
+        return _read_xlsx(content)
+    if not content.startswith(_OLE_SIGNATURE):
+        if content.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<"):
+            raise StatementError(
+                "This .xls file is really a web page. Open it in Excel, save it as .xlsx and "
+                "upload that."
+            )
+        return _read_tab_separated(content)
+    try:
+        # xlrd writes warnings, which can quote cells, to its log file: discard them.
+        book = xlrd.open_workbook(file_contents=content, logfile=io.StringIO())
+        sheet = book.sheet_by_index(0)
+        rows = min(sheet.nrows, MAX_ROWS + _HEADER_SEARCH_ROWS + 1)
+        return [[_xls_value(cell, book.datemode) for cell in sheet.row(n)] for n in range(rows)]
+    except Exception:  # xlrd raises many unrelated types for damaged files
+        raise StatementError("The Excel file is damaged or password protected.") from None
+
+
+def _xls_value(cell: xlrd.sheet.Cell, datemode: int) -> object:
+    if cell.ctype == xlrd.XL_CELL_DATE:
+        return xlrd.xldate_as_datetime(cell.value, datemode)
+    if cell.ctype == xlrd.XL_CELL_ERROR:
+        return "#ERROR"
+    if cell.ctype == xlrd.XL_CELL_NUMBER and cell.value.is_integer():
+        return int(cell.value)  # so a reference number reads 1001, not 1001.0
+    return cell.value
+
+
+def _read_tab_separated(content: bytes) -> list[list[object]]:
+    if b"\x00" in content or b"\t" not in content:
+        raise StatementError("This .xls file cannot be read. Save it as .xlsx and upload that.")
+    text = content.decode("utf-8-sig", errors="replace")
+    try:
+        return [list(row) for row in csv.reader(io.StringIO(text, newline=""), delimiter="\t")]
+    except csv.Error:
+        raise StatementError("The file is damaged and cannot be read.") from None
 
 
 def _normalise_heading(value: object) -> str:

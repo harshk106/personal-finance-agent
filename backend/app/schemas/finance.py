@@ -73,6 +73,7 @@ class TransactionResponse(BaseModel):
     raw_description: str
     category_id: uuid.UUID | None
     category_name: str | None
+    on_card: bool
 
 
 class TransactionPage(BaseModel):
@@ -82,6 +83,42 @@ class TransactionPage(BaseModel):
 
 class TransactionUpdate(BaseModel):
     category_id: uuid.UUID | None
+    remember: bool = True
+
+
+class CategorisedResponse(BaseModel):
+    transaction: TransactionResponse
+    payee: str | None
+    also_updated: int
+
+
+class PayeeRuleResponse(BaseModel):
+    id: uuid.UUID
+    payee: str
+    direction: str
+    category_name: str
+
+
+Money = Annotated[Decimal, Field(max_digits=18, decimal_places=2)]
+
+
+class SalaryUpdate(BaseModel):
+    monthly_salary: Annotated[Money, Field(gt=0)] | None
+    same_until: Annotated[str, Field(pattern=r"^20\d{2}-(0[1-9]|1[0-2])$")] | None = None
+    pays_next_month: bool | None = None
+
+
+class BalanceUpdate(BaseModel):
+    bank_balance: Money | None
+
+
+class ProfileResponse(_FromModel):
+    monthly_salary: Decimal | None
+    bank_balance: Decimal | None
+    bank_balance_on: date | None
+    bank_balance_from: str | None
+    salary_next_month: bool
+    salary_until: str | None
 
 
 class MonthResponse(_FromModel):
@@ -89,9 +126,45 @@ class MonthResponse(_FromModel):
     income: Decimal
     expense: Decimal
     savings: Decimal
+    invested: Decimal
+    salary: Decimal | None
+    salary_source: Literal["statement", "entered", "mixed"] | None
+    salary_paid_on: date | None
+    left: Decimal | None
+
+
+class UpcomingResponse(_FromModel):
+    months: list[str]
+    salary: Decimal | None
+    total: Decimal | None
+
+
+class SummaryResponse(_FromModel):
+    income: Decimal
+    expense: Decimal
+    savings: Decimal
+    invested: Decimal
+    card_expense: Decimal
+    other_expense: Decimal
+    card_bills_paid: Decimal
+    months_with_data: int
+    counts: dict[str, int]
+    salary_received: Decimal
+    other_income: Decimal
+    monthly_salary: Decimal | None
+    salary: Decimal | None
+    salary_source: Literal["statement", "entered", "mixed"] | None
+    salary_paid_on: date | None
+    months_without_salary: int
+    saved: Decimal | None
+    left: Decimal | None
+    spent_share: int | None
+    invested_share: int | None
+    left_share: int | None
 
 
 class CategoryTotalResponse(_FromModel):
     category_id: uuid.UUID | None
     name: str
     amount: Decimal
+    share: int | None

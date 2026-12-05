@@ -12,19 +12,34 @@ from sqlalchemy.orm import Session
 from app.ingestion.fingerprint import fingerprints, normalise_text
 from app.ingestion.parser import parse_statement
 from app.models import Category, ImportJob, Transaction
-from app.services import accounts, audit
+from app.services import accounts, audit, payees
 from app.services.categorisation import classify
-from app.services.errors import NotFound
+from app.services.errors import Invalid, NotFound
+from app.services.transactions import type_for
 
 _MAX_REPORTED_ERRORS = 50
 
 
 def import_statement(
-    db: Session, user_id: uuid.UUID, account_id: uuid.UUID, file_name: str, content: bytes
+    db: Session,
+    user_id: uuid.UUID,
+    file_name: str,
+    content: bytes,
+    account_id: uuid.UUID | None = None,
+    source: accounts.Source | None = None,
 ) -> ImportJob:
-    """Parse and store a statement. The file itself is not kept."""
-    account = accounts.get_account(db, user_id, account_id)
+    """Parse and store a statement. The file itself is not kept.
+
+    Say where it goes with either an account or a source (bank or credit card).
+    """
+    if (account_id is None) == (source is None):
+        raise Invalid("Choose either an account or the kind of statement")
     statement = parse_statement(file_name, content)
+    account = (
+        accounts.get_account(db, user_id, account_id)
+        if account_id
+        else accounts.default_account(db, user_id, source)
+    )
     defaults = select(Category.name, Category.id).where(Category.user_id.is_(None))
     system = {name: key for name, key in db.execute(defaults)}
 
@@ -39,11 +54,16 @@ def import_statement(
     db.add(job)
     db.flush()
 
+    remembered = payees.chosen(db, user_id)
     values = []
     identities = fingerprints(account.id, statement.rows)
     for row, fingerprint in zip(statement.rows, identities, strict=True):
         found = classify(row.raw_description, row.direction, account.account_type)
         category_id = system.get(found.category) if found.category else None
+        transaction_type = found.transaction_type
+        key = payees.payee_key(row.raw_description)
+        if mine := remembered.get((key, row.direction)):
+            category_id, transaction_type = mine.id, type_for(row.direction, mine)
         values.append(
             {
                 "user_id": user_id,
@@ -54,7 +74,7 @@ def import_statement(
                 "amount": row.amount,
                 "currency": account.currency,
                 "direction": row.direction,
-                "transaction_type": found.transaction_type,
+                "transaction_type": transaction_type,
                 "raw_description": row.raw_description,
                 "description": normalise_text(row.raw_description),
                 "source_reference": row.reference,
@@ -72,6 +92,8 @@ def import_statement(
         )
         inserted = len(db.execute(add_new, values).all())
 
+    if statement.closing_balance and account.account_type != "CREDIT_CARD":
+        job.closing_balance, job.closing_balance_on = statement.closing_balance
     job.successful_rows = inserted
     job.duplicate_rows = len(values) - inserted
     job.failed_rows = len(statement.errors)

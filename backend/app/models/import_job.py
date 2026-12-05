@@ -1,5 +1,6 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -8,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKeyConstraint,
     Index,
+    Numeric,
     Text,
     UniqueConstraint,
     text,
@@ -28,7 +30,7 @@ class ImportJob(UuidPrimaryKeyMixin, OwnedMixin, CreatedAtMixin, Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("id", "user_id", "account_id"),
-        CheckConstraint("file_type IN ('CSV', 'XLSX', 'PDF')", name="file_type"),
+        CheckConstraint("file_type IN ('CSV', 'XLSX', 'XLS', 'PDF')", name="file_type"),
         CheckConstraint(
             "status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED')", name="status"
         ),
@@ -51,3 +53,6 @@ class ImportJob(UuidPrimaryKeyMixin, OwnedMixin, CreatedAtMixin, Base):
     duplicate_rows: Mapped[int] = mapped_column(server_default=text("0"))
     error_report: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The bank's own balance after the latest row, when the statement shows one.
+    closing_balance: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    closing_balance_on: Mapped[date | None]

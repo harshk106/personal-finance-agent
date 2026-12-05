@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { card, quietButton } from "@/components/ui";
+import { button, card } from "@/components/ui";
 import {
   api,
   ApiError,
@@ -12,49 +11,90 @@ import {
   type CategoryTotal,
   type ImportResult,
   type MonthTotals,
+  type PayeeRule,
+  type Profile,
+  type SalaryChange,
+  type Upcoming,
+  type Period,
+  type Summary,
   type Transaction,
+  type TransactionQuery,
   type User,
 } from "@/lib/api";
-import { money, monthLabel } from "@/lib/format";
+import { financialYearLabel, financialYearMonths, financialYearOf, monthLabel } from "@/lib/format";
 
+import { Activity } from "./Activity";
 import { Categories } from "./Categories";
-import { CategoryChart, MonthlyChart } from "./Charts";
 import { ImportHistory } from "./ImportHistory";
-import { Transactions } from "./Transactions";
-import { UploadPanel } from "./UploadPanel";
+import { Overview } from "./Overview";
+import { Payees } from "./Payees";
+import { PeriodPicker } from "./PeriodPicker";
+import { SalaryFlow } from "./SalaryFlow";
+import { Shell, type Tab } from "./Shell";
+import { UploadDialog } from "./UploadDialog";
 
-type Overview = {
+type Data = {
   user: User;
   accounts: Account[];
   categories: Category[];
   months: MonthTotals[];
   imports: ImportResult[];
+  profile: Profile;
+  upcoming: Upcoming;
+  payees: PayeeRule[];
 };
-type Detail = {
-  month: string;
-  totals: CategoryTotal[];
-  items: Transaction[];
-  total: number;
+type Figures = { key: string; summary: Summary; totals: CategoryTotal[] };
+type List = { key: string; items: Transaction[]; total: number };
+
+const FIRST_QUERY: TransactionQuery = {
+  view: "all",
+  direction: "",
+  category: "",
+  search: "",
+  limit: 50,
 };
 
-async function fetchOverview(): Promise<Overview> {
-  const [user, accounts, categories, months, imports] = await Promise.all([
+async function fetchOverview(): Promise<Data> {
+  const [user, accounts, categories, months, imports, profile, payees, upcoming] = await Promise.all([
     api.me(),
     api.accounts(),
     api.categories(),
     api.months(),
     api.imports(),
+    api.profile(),
+    api.payees(),
+    api.upcoming(),
   ]);
-  return { user, accounts, categories, months, imports };
+  return { user, accounts, categories, months, imports, profile, payees, upcoming };
+}
+
+function toPeriod(mode: Period["mode"], value: string): Period {
+  if (mode === "month") return { mode, month: value };
+  if (mode === "fy") return { mode, year: Number(value) };
+  return { mode };
+}
+
+/** A click handler that moves to the neighbouring value, or undefined at either end. */
+function step<T>(values: T[], current: T, by: number, go: (value: T) => void) {
+  const next = values[values.indexOf(current) + by];
+  return next === undefined ? undefined : () => go(next);
 }
 
 export function Dashboard() {
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [picked, setPicked] = useState("");
-  const [limit, setLimit] = useState(50);
+  const [overview, setOverview] = useState<Data | null>(null);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [figures, setFigures] = useState<Figures | null>(null);
+  const [list, setList] = useState<List | null>(null);
+  const [mode, setMode] = useState<Period["mode"]>("month");
+  const [pickedMonth, setPickedMonth] = useState("");
+  const [pickedYear, setPickedYear] = useState(0);
+  const [query, setQuery] = useState(FIRST_QUERY);
+  const [uploading, setUploading] = useState(false);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [saving, setSaving] = useState<{ id: string; categoryId: string } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
 
   const fail = useCallback((caught: unknown) => {
     if (caught instanceof ApiError && caught.status === 401) {
@@ -66,8 +106,8 @@ export function Dashboard() {
     }
   }, []);
 
-  /** Reload after a change, including the figures for the selected month. */
-  const loadOverview = useCallback(async () => {
+  /** Reload after a change, including the figures for the selected period. */
+  const reload = useCallback(async () => {
     setOverview(await fetchOverview());
     setVersion((v) => v + 1);
   }, []);
@@ -77,30 +117,83 @@ export function Dashboard() {
   }, [fail]);
 
   const months = overview?.months ?? [];
-  const month = months.some((m) => m.month === picked) ? picked : (months.at(-1)?.month ?? "");
+  const withData = months.map((m) => m.month);
+  const years = [...new Set(withData.map(financialYearOf))];
+  const month = withData.includes(pickedMonth) ? pickedMonth : (withData.at(-1) ?? "");
+  const year = years.includes(pickedYear) ? pickedYear : (years.at(-1) ?? 0);
+  const value = mode === "month" ? month : mode === "fy" ? String(year) : "";
+  const periodKey = `${mode} ${value}`;
+  // A search keeps the previous results on screen until the new ones arrive.
+  const listKey = `${periodKey} ${query.view} ${query.direction} ${query.category}`;
+  const ready = month !== "";
 
   useEffect(() => {
-    if (!month) return;
+    if (!ready) return;
     let stale = false;
-    Promise.all([api.categoryTotals(month), api.transactions(month, limit)])
-      .then(([totals, page]) => {
-        if (!stale) setDetail({ month, totals, ...page });
+    const period = toPeriod(mode, value);
+    Promise.all([api.summary(period), api.categoryTotals(period)])
+      .then(([summary, totals]) => {
+        if (!stale) setFigures({ key: periodKey, summary, totals });
       })
       .catch(fail);
     return () => {
       stale = true;
     };
-  }, [month, limit, version, fail]);
+  }, [ready, mode, value, periodKey, version, fail]);
+
+  useEffect(() => {
+    if (!ready) return;
+    let stale = false;
+    // Wait briefly so that typing a search does not send a request for every letter.
+    const timer = setTimeout(
+      () => {
+        api
+          .transactions(toPeriod(mode, value), query)
+          .then((page) => {
+            if (!stale) setList({ key: listKey, ...page });
+          })
+          .catch(fail);
+      },
+      query.search ? 250 : 0,
+    );
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [ready, mode, value, listKey, query, version, fail]);
 
   async function changeCategory(id: string, categoryId: string | null) {
-    setError("");
+    setSaving({ id, categoryId: categoryId ?? "" });
+    setNotice(null);
     try {
-      await api.setCategory(id, categoryId);
-      await loadOverview();
+      const done = await api.setCategory(id, categoryId, remember);
+      await reload();
+      setNotice({
+        failed: false,
+        text:
+          done.payee && categoryId
+            ? `Saved. Remembered for ${done.payee}; ${done.also_updated} other transactions updated.`
+            : "Saved.",
+      });
     } catch (caught) {
-      fail(caught);
+      if (caught instanceof ApiError && caught.status === 401) fail(caught);
+      else {
+        const reason = caught instanceof Error ? caught.message : "Something went wrong";
+        setNotice({ failed: true, text: `Not saved: ${reason}` });
+      }
+    } finally {
+      setSaving(null);
     }
   }
+
+  const saveSalary = async (change: SalaryChange) => {
+    await api.setSalary(change);
+    await reload();
+  };
+  const saveBalance = async (amount: string | null) => {
+    await api.setBalance(amount);
+    await reload();
+  };
 
   async function logOut() {
     try {
@@ -114,108 +207,161 @@ export function Dashboard() {
 
   if (!overview) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-6 py-16 text-sm text-foreground/70">
+      <main className="mx-auto w-full max-w-6xl px-6 py-16 text-sm text-muted">
         {error || "Loading…"}
       </main>
     );
   }
 
-  const current = months.find((m) => m.month === month);
+  function selectPeriod(change: () => void) {
+    change();
+    setNotice(null);
+    setQuery((q) => ({ ...q, category: "", limit: 50 }));
+  }
+
+  const pickMonth = (picked: string) =>
+    selectPeriod(() => {
+      setPickedMonth(picked);
+      setPickedYear(financialYearOf(picked));
+      setMode("month");
+    });
+  const pickYear = (picked: number) => selectPeriod(() => setPickedYear(picked));
+  const move = (by: number) =>
+    mode === "month" ? step(withData, month, by, pickMonth) : step(years, year, by, pickYear);
+
+  const current = figures?.key === periodKey ? figures : null;
+  let title = "All time";
+  let coverage = "";
+  let shownMonths = withData;
+  if (ready && mode === "month") {
+    title = monthLabel(month);
+    shownMonths = financialYearMonths(financialYearOf(month));
+  } else if (ready && mode === "fy") {
+    title = financialYearLabel(year);
+    coverage = current
+      ? `${current.summary.months_with_data} of 12 months have data (April to March)`
+      : "";
+    shownMonths = financialYearMonths(year);
+  } else if (ready && current) {
+    coverage = `${current.summary.months_with_data} months of data, ${monthLabel(withData[0])} to ${monthLabel(withData[withData.length - 1])}`;
+  }
+  const categoryName =
+    query.category === "none"
+      ? "Uncategorised"
+      : (overview.categories.find((c) => c.id === query.category)?.name ?? "");
+  const options: [string, string][] =
+    mode === "month"
+      ? [...withData].reverse().map((m) => [m, monthLabel(m)])
+      : [...years].reverse().map((y) => [String(y), financialYearLabel(y)]);
+
+  function showTab(picked: Tab) {
+    setTab(picked);
+    setNotice(null);
+    window.scrollTo(0, 0);
+  }
+
+  function showTransactions(change: Partial<TransactionQuery>) {
+    setQuery({ ...FIRST_QUERY, ...change });
+    showTab("transactions");
+  }
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Dashboard</h1>
-          <p className="text-sm text-foreground/60">{overview.user.full_name || overview.user.email}</p>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          <Link href="/guide" className="underline">
-            User guide
-          </Link>
-          <button type="button" onClick={logOut} className={quietButton}>
-            Sign out
-          </button>
-        </div>
-      </header>
-
+    <Shell
+      user={overview.user}
+      tab={tab}
+      onTab={showTab}
+      onUpload={() => setUploading(true)}
+      onSignOut={logOut}
+      needsCategory={current?.summary.counts.uncategorised ?? 0}
+    >
       {error && (
-        <p role="alert" className="text-sm text-rose-600">
+        <p role="alert" className="text-sm text-negative">
           {error}
         </p>
       )}
 
-      <UploadPanel accounts={overview.accounts} onChanged={loadOverview} />
-
-      <ImportHistory
-        imports={overview.imports}
-        accounts={overview.accounts}
-        onUndone={loadOverview}
-        onError={fail}
-      />
-
-      {!current ? (
-        <p className={`${card} text-sm text-foreground/70`}>
-          No transactions yet. Add an account and upload a statement to see totals and charts.
-        </p>
+      {tab === "manage" ? (
+        <>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">Manage</h1>
+          <ImportHistory
+            imports={overview.imports}
+            accounts={overview.accounts}
+            onUndone={reload}
+            onError={fail}
+          />
+          <Payees payees={overview.payees} onChanged={reload} onError={fail} />
+          <Categories categories={overview.categories} onChanged={reload} />
+        </>
+      ) : !ready ? (
+        <>
+          <SalaryFlow
+            mode="month"
+            title="each month"
+            summary={null}
+            profile={overview.profile}
+            onSalary={saveSalary}
+            onMoneyIn={() => showTab("transactions")}
+          />
+          <div className={`${card} flex flex-col items-center gap-3 !py-14 text-center`}>
+            <h1 className="font-display text-2xl font-extrabold">See where your salary goes</h1>
+            <p className="max-w-md text-sm text-muted">
+              Upload a bank or credit card statement for a month, a year or everything to date.
+            </p>
+            <button type="button" onClick={() => setUploading(true)} className={button}>
+              Upload your first statement
+            </button>
+          </div>
+        </>
       ) : (
         <>
-          <label className="flex items-center gap-2 text-sm">
-            Month
-            <select
-              value={month}
-              onChange={(e) => {
-                setPicked(e.target.value);
-                setLimit(50);
-              }}
-              className="rounded-lg border border-black/20 bg-background px-3 py-2 text-sm dark:border-white/25"
-            >
-              {months.map((m) => (
-                <option key={m.month} value={m.month}>
-                  {monthLabel(m.month)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <dl className="grid gap-3 sm:grid-cols-3">
-            {[
-              ["Income", current.income],
-              ["Spending", current.expense],
-              ["Savings", current.savings],
-            ].map(([title, value]) => (
-              <div key={title} className={card}>
-                <dt className="text-sm text-foreground/60">{title}</dt>
-                <dd className="mt-1 text-2xl font-semibold" data-testid={`total-${title}`}>
-                  {money(value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <MonthlyChart
-            months={months}
-            selected={month}
-            onSelect={(value) => {
-              setPicked(value);
-              setLimit(50);
-            }}
-          />
-          {detail?.month === month && (
-            <>
-              <CategoryChart totals={detail.totals} month={month} />
-              <Transactions
-                month={month}
-                items={detail.items}
-                total={detail.total}
-                categories={overview.categories}
-                onCategory={changeCategory}
-                onMore={() => setLimit((value) => Math.min(value + 50, 200))}
-              />
-            </>
+          <div>
+            <PeriodPicker
+              mode={mode}
+              onMode={(picked) => selectPeriod(() => setMode(picked))}
+              value={value}
+              options={options}
+              onValue={(picked) => (mode === "month" ? pickMonth(picked) : pickYear(Number(picked)))}
+              onPrevious={move(-1)}
+              onNext={move(1)}
+            />
+            {coverage && <p className="mt-2 text-sm text-muted">{coverage}</p>}
+          </div>
+          {!current ? (
+            <p className="text-sm text-muted">Loading…</p>
+          ) : tab === "overview" ? (
+            <Overview
+              period={toPeriod(mode, value)}
+              title={title}
+              summary={current.summary}
+              totals={current.totals}
+              months={overview.months}
+              shownMonths={shownMonths}
+              profile={overview.profile}
+              upcoming={overview.upcoming}
+              onSalary={saveSalary}
+              onBalance={saveBalance}
+              onMonth={pickMonth}
+              onTransactions={showTransactions}
+            />
+          ) : (
+            <Activity
+              summary={current.summary}
+              query={query}
+              categoryName={categoryName}
+              list={list?.key === listKey ? list : undefined}
+              categories={overview.categories}
+              onQuery={(change) => setQuery((q) => ({ ...q, ...change }))}
+              onCategory={changeCategory}
+              remember={remember}
+              onRemember={setRemember}
+              saving={saving}
+              notice={notice}
+            />
           )}
         </>
       )}
 
-      <Categories categories={overview.categories} onChanged={loadOverview} />
-    </main>
+      {uploading && <UploadDialog onClose={() => setUploading(false)} onImported={reload} />}
+    </Shell>
   );
 }

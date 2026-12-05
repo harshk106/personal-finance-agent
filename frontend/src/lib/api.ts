@@ -56,7 +56,6 @@ export type Account = {
   id: string;
   account_name: string;
   account_type: string;
-  account_number_last4: string | null;
 };
 export type CategoryType = "EXPENSE" | "INCOME" | "TRANSFER";
 export type Category = {
@@ -84,9 +83,86 @@ export type Transaction = {
   transaction_type: string;
   raw_description: string;
   category_id: string | null;
+  on_card: boolean;
 };
-export type MonthTotals = { month: string; income: string; expense: string; savings: string };
-export type CategoryTotal = { category_id: string | null; name: string; amount: string };
+export type SalarySource = "statement" | "entered" | "mixed";
+export type MonthTotals = {
+  month: string;
+  income: string;
+  expense: string;
+  savings: string;
+  invested: string;
+  salary: string | null;
+  salary_source: SalarySource | null;
+  salary_paid_on: string | null;
+  left: string | null;
+};
+export type View = "all" | "uncategorised" | "card" | "investments" | "income";
+export type Summary = {
+  income: string;
+  expense: string;
+  invested: string;
+  card_expense: string;
+  other_expense: string;
+  card_bills_paid: string;
+  months_with_data: number;
+  counts: Record<View, number>;
+  salary_received: string;
+  other_income: string;
+  monthly_salary: string | null;
+  salary: string | null;
+  salary_source: SalarySource | null;
+  salary_paid_on: string | null;
+  months_without_salary: number;
+  saved: string | null;
+  left: string | null;
+  spent_share: number | null;
+  invested_share: number | null;
+  left_share: number | null;
+};
+export type Profile = {
+  monthly_salary: string | null;
+  bank_balance: string | null;
+  bank_balance_on: string | null;
+  bank_balance_from: "you" | "statement" | null;
+  salary_next_month: boolean;
+  /** `YYYY-MM`: the last month the entered salary applies to. */
+  salary_until: string | null;
+};
+export type SalaryChange = {
+  monthly_salary: string | null;
+  same_until: string | null;
+  pays_next_month: boolean;
+};
+export type Upcoming = { months: string[]; salary: string | null; total: string | null };
+export type PayeeRule = { id: string; payee: string; direction: string; category_name: string };
+export type Categorised = { payee: string | null; also_updated: number };
+export type Period =
+  | { mode: "month"; month: string }
+  | { mode: "fy"; year: number }
+  | { mode: "all" };
+export type StatementSource = "BANK" | "CREDIT_CARD";
+export type Direction = "" | "DEBIT" | "CREDIT";
+export type TransactionQuery = {
+  view: View;
+  direction: Direction;
+  category: string;
+  search: string;
+  limit: number;
+};
+export type CategoryTotal = {
+  category_id: string | null;
+  name: string;
+  amount: string;
+  share: number | null;
+};
+
+function periodParams(period: Period): URLSearchParams {
+  const params = new URLSearchParams();
+  if (period.mode === "month") params.set("month", period.month);
+  if (period.mode === "fy") params.set("fy", String(period.year));
+  return params;
+}
 
 export const api = {
   me: () => request<User>("/auth/me"),
@@ -99,33 +175,41 @@ export const api = {
     request<User>("/auth/login", json("POST", { email, password })),
   logOut: () => request<void>("/auth/logout", { method: "POST" }),
   accounts: () => request<Account[]>("/accounts"),
-  createAccount: (name: string, type: string, last4: string) =>
-    request<Account>(
-      "/accounts",
-      json("POST", {
-        account_name: name,
-        account_type: type,
-        account_number_last4: last4 || null,
-      }),
-    ),
   categories: () => request<Category[]>("/categories"),
   createCategory: (name: string, type: CategoryType) =>
     request<Category>("/categories", json("POST", { name, category_type: type })),
-  upload: (accountId: string, file: File) => {
+  upload: (source: StatementSource, file: File) => {
     const form = new FormData();
-    form.set("account_id", accountId);
+    form.set("source", source);
     form.set("file", file);
     return request<ImportResult>("/imports", { method: "POST", body: form });
   },
   imports: () => request<ImportResult[]>("/imports"),
   undoImport: (id: string) => request<void>(`/imports/${id}`, { method: "DELETE" }),
-  transactions: (month: string, limit: number) =>
-    request<{ items: Transaction[]; total: number }>(
-      `/transactions?month=${month}&limit=${limit}`,
+  transactions: (period: Period, query: TransactionQuery) => {
+    const params = periodParams(period);
+    params.set("view", query.view);
+    if (query.direction) params.set("direction", query.direction);
+    params.set("limit", String(query.limit));
+    if (query.category) params.set("category", query.category);
+    if (query.search) params.set("q", query.search);
+    return request<{ items: Transaction[]; total: number }>(`/transactions?${params}`);
+  },
+  setCategory: (id: string, categoryId: string | null, remember: boolean) =>
+    request<Categorised>(
+      `/transactions/${id}/category`,
+      json("POST", { category_id: categoryId, remember }),
     ),
-  setCategory: (id: string, categoryId: string | null) =>
-    request<Transaction>(`/transactions/${id}`, json("PATCH", { category_id: categoryId })),
+  profile: () => request<Profile>("/profile"),
+  setSalary: (change: SalaryChange) =>
+    request<Profile>("/profile/salary", json("POST", change)),
+  upcoming: () => request<Upcoming>("/analytics/upcoming"),
+  setBalance: (amount: string | null) =>
+    request<Profile>("/profile/balance", json("POST", { bank_balance: amount })),
+  payees: () => request<PayeeRule[]>("/payees"),
+  forgetPayee: (id: string) => request<void>(`/payees/${id}/forget`, { method: "POST" }),
   months: () => request<MonthTotals[]>("/analytics/months"),
-  categoryTotals: (month: string) =>
-    request<CategoryTotal[]>(`/analytics/categories?month=${month}`),
+  summary: (period: Period) => request<Summary>(`/analytics/summary?${periodParams(period)}`),
+  categoryTotals: (period: Period) =>
+    request<CategoryTotal[]>(`/analytics/categories?${periodParams(period)}`),
 };

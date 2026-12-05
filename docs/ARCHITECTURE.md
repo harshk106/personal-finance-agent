@@ -131,7 +131,8 @@ Proactive messages use approved templates; previews avoid sensitive details and 
   `auth_sessions`; origin check on state-changing requests; failed logins limited per process.
 - Statement import (CSV, XLSX) runs inside the request; the uploaded file is not stored.
 - Services for accounts, categories, imports, transactions and analytics; totals are computed only
-  in `services/analytics.py`.
+  in `services/analytics.py`; it shares its conditions with the transaction list through
+  `services/filters.py`.
 - Next.js screens: sign in, register, dashboard with charts, user guide. Charts are plain HTML/CSS.
 - No AI assistant, WhatsApp, PDF import, budgets or background jobs yet.
 - Next.js landing page calls `/health` and shows backend status.

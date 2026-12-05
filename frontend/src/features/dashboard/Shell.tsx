@@ -1,0 +1,97 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { button } from "@/components/ui";
+import type { User } from "@/lib/api";
+
+export type Tab = "overview" | "transactions" | "manage";
+
+const TABS: [Tab, string, string][] = [
+  ["overview", "Overview", "M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zM14 8h6V4h-6z"],
+  ["transactions", "Transactions", "M4 6h16M4 12h16M4 18h10"],
+  ["manage", "Manage", "M4 7h9m4 0h3M4 17h3m4 0h9M15 4v6M9 14v6"],
+];
+
+export function Shell({
+  user,
+  tab,
+  onTab,
+  onUpload,
+  onSignOut,
+  needsCategory,
+  children,
+}: {
+  user: User;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  onUpload: () => void;
+  onSignOut: () => void;
+  needsCategory: number;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen w-full flex-col lg:flex-row">
+      <aside className="flex flex-col gap-3 border-b border-line bg-surface p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:flex-none lg:border-b-0 lg:border-r">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-accent text-lg font-bold text-white"
+          >
+            ₹
+          </span>
+          <p className="font-display font-extrabold leading-tight">Personal Finance AI</p>
+        </div>
+        <button type="button" onClick={onUpload} className={`${button} lg:mt-3`}>
+          Upload statement
+        </button>
+        <nav aria-label="Sections" className="flex gap-1 lg:flex-col">
+          {TABS.map(([value, text, icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-current={tab === value ? "page" : undefined}
+              onClick={() => onTab(value)}
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold text-muted aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text lg:flex-none lg:justify-start lg:px-3"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="hidden h-5 w-5 sm:block"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={icon} />
+              </svg>
+              {text}
+              {value === "transactions" && needsCategory > 0 && (
+                <span
+                  className="rounded-full bg-accent px-1.5 text-xs text-white lg:ml-auto"
+                  title={`${needsCategory} need a category in this period`}
+                >
+                  {needsCategory}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <div className="flex items-center justify-between gap-3 text-sm lg:mt-auto lg:flex-col lg:items-start lg:border-t lg:border-line lg:pt-4">
+          <p className="min-w-0 max-w-full truncate text-muted">{user.full_name || user.email}</p>
+          <div className="flex flex-none gap-4">
+            <Link href="/guide" className="underline">
+              User guide
+            </Link>
+            <button type="button" onClick={onSignOut} className="underline">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 py-6 sm:px-8">
+        {children}
+      </main>
+    </div>
+  );
+}

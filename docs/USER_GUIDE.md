@@ -2,56 +2,61 @@
 
 Personal Finance AI shows where your money goes, using the statements you upload.
 
-This is an early beta. There is no AI assistant, WhatsApp, PDF upload or budgets yet.
+This is an early beta. You cannot yet add expenses by hand, group trips, track recurring expenses or investment values, and there is no AI assistant, WhatsApp, PDF upload or budgets.
 
 ## 1. Create an account
 
 Choose **Create an account**, enter your email and a password of at least 10 characters. There is no password reset yet, so keep the password somewhere safe.
 
-## 2. Add a bank account or card
+## 2. Download your statement
 
-On the dashboard, give the account a name and choose its type. You may add the last 4 digits to tell accounts apart. **Never enter your full account number, PIN, OTP or banking password.**
-
-Pick **Credit card** for card statements. It changes how money coming in is read.
-
-## 3. Download your statement
-
-In your bank's website or app, download the statement as **Excel (.xlsx)** or **CSV**. The file needs:
+In your bank's website or app, download the statement as **Excel (.xlsx or .xls)** or **CSV**. The file needs:
 
 - a date column, with the day before the month (05/11/2026 is 5 November)
 - a description or narration column
 - either separate **withdrawal** and **deposit** columns, or one **amount** column with minus signs, Dr/Cr, or a type column
 
-Old `.xls` files and PDFs do not work. Open an `.xls` file in Excel and save it as `.xlsx`. Password-protected files must be saved without the password first.
+PDFs do not work. Password-protected files must be saved without the password first. Some banks put a web page inside an `.xls` file; if yours is rejected, open it in Excel and save it as `.xlsx`.
 
-To try the app without real data, download the sample statement from the upload box.
+To try the app without real data, download the sample statement from the upload window.
 
-## 4. Upload it
+## 3. Upload it
 
-Choose the account and the file, then **Upload**. The app tells you how many rows were:
+Choose **Upload statement**, pick the file, say whether it is from a **bank account** or a **credit card**, then **Import**. A statement can cover one month, a year or everything to date; the dates are read from the file.
+
+The app tells you how many rows were:
 
 - **imported**: new transactions
 - **already imported**: skipped, so uploading the same or an overlapping statement does not count anything twice
 - **not readable**: listed with the row number and the reason
 
-Check that you picked the right account. If you picked the wrong one, choose **Undo** next to the file under **Recent uploads**, then upload it again. The 20 most recent uploads are listed.
+All bank statements go into one list. If two different banks have rows with the same date, amount, description and reference, only one is counted.
 
-Undo deletes the transactions that upload added, including category changes you made to them. If a later statement overlapped it, upload that later statement again to bring back the shared rows.
+Your file is read once and not stored. The transactions in it are saved. **Never enter a PIN, OTP or banking password.**
 
-Your file is read once and not stored. The transactions in it are saved.
+## 4. Read your dashboard
 
-## 5. Read your dashboard
+Look at one **month**, a **financial year** (April to March) or **all time**.
 
-Pick a month to see:
+- **Overview** starts with the month's **salary** and splits it into **Spent**, **Invested** and **Left over** (salary minus spending minus investments). **Saved** is salary minus spending.
+- Salary is what your statement shows as salary in that month. If it shows none, the monthly in-hand salary you add with **Add salary** is used. If your salary is not recognised, open **Transactions**, choose **Credit**, and set that payment's category to **Salary**.
+- Paid at month end? Under **Salary settings**, tick **Paid at month end, for the next month**: salary received from the 20th onwards then counts for the following month, so pay received at the end of November is December's salary.
+- Set **Stays the same until** to see the salary expected in the coming months. After that month the entered amount is no longer used. Months where your statement shows a salary always use the statement.
+- **Where it was spent** lists each category with its share of salary. Select one to see its payments.
+- **Each month against salary** compares months; select a month to open it.
+- **Savings in bank now** is your latest balance: read from your statement if it has a balance column (upload it again if you imported it before this feature), or entered by you. With several banks, enter the total yourself.
+- **Transactions** holds the full list, and **Manage** holds uploads, categories and remembered payees.
+- **Month by month** chart. Select a month to open it, or choose **Show as table**.
+- **Where it went**: bank and cash against credit card, and spending by category. Select a category to list its transactions.
+- **All activity**: one list you can search, or divide into **Everything**, **Needs category**, **Credit card**, **Investments** and **Income**. Narrow any of these to **Debit** (money out) or **Credit** (money in)
 
-- **Income, Spending and Savings** (income minus spending)
-- **Income and spending by month**, as a chart. Select a month's bars to open it, or choose **Show as table**.
-- **Spending by category** for that month
-- every **transaction** in that month
+Card purchases count as spending. Paying the card bill does not count again.
 
-## 6. Categories
+## 5. Categories
 
-The app guesses a category from the description. It will sometimes be wrong or leave a transaction **Uncategorised**. Change it in the list next to the transaction, and the totals update straight away.
+The app guesses a category from the description. It will sometimes be wrong or leave a transaction **Uncategorised**. Open **Needs category** and pick one from the list under the transaction; the totals update straight away.
+
+With **Remember my choice for the same payee** ticked, the same category goes to that payee's other payments (money in and out are kept apart) that you have not set by hand, and to future uploads. A payee is recognised by UPI ID, or otherwise by the words in the description. To stop, forget the payee under **Manage**.
 
 How categories count:
 
@@ -63,7 +68,15 @@ How categories count:
 
 **Move money between your own accounts, credit card bill payments and investments into a transfer category.** Otherwise they are counted as spending or income. For example, paying a card bill and also uploading the card statement would count the same purchases twice.
 
-You can add your own categories at the bottom of the dashboard.
+Use the **Investments** category for money you invest, so it is counted as invested.
+
+To add your own categories, open **Manage** at the bottom of the dashboard.
+
+## 6. Undo an upload
+
+Picked the wrong file or type? Open **Manage**, choose **Undo** next to the file under **Recent uploads**, then upload it again. The 20 most recent uploads are listed.
+
+Undo deletes the transactions that upload added, including category changes you made to them. If a later statement overlapped it, upload that later statement again to bring back the shared rows.
 
 ## 7. Compare with your statement
 

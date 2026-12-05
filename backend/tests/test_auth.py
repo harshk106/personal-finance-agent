@@ -130,7 +130,9 @@ def test_forged_and_expired_tokens_are_rejected(client: TestClient, owner_engine
 def test_expired_session_row_is_rejected(client: TestClient, owner_engine: Engine) -> None:
     _register(client)
     with owner_engine.begin() as connection:
-        connection.execute(text("UPDATE auth_sessions SET expires_at = now()"))
+        connection.execute(
+            text("UPDATE auth_sessions SET expires_at = now() - interval '1 minute'")
+        )
     assert client.get("/auth/me").status_code == 401
 
 

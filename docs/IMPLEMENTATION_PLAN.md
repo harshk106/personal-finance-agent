@@ -43,6 +43,18 @@ Deliverable: a working expense manager without AI.
 - [x] Category analytics · [x] Dashboard charts · [ ] Basic budgets
 - [x] Custom categories and user guide
 
+## Dashboard redesign (agreed 2026-12-05)
+Everything on one screen, then divided. "Year" is the financial year, April to March.
+
+- [x] Stage 1: one activity list, upload by bank or credit card (no account form), month,
+      financial year and all-time views, invested and left-over totals, credit card division
+- [x] Salary block, savings (bank balance), manual categorising and remembered payees
+- [ ] Stage 2: add daily expenses by hand, with a merge prompt for matching statement rows
+- [ ] Stage 3: trips, totalled apart from daily spending
+- [ ] Stage 4: recurring expenses, including SIPs
+- [ ] Stage 5: market investments with current value (mutual fund NAV source to be checked;
+      share prices entered by the user at first)
+
 ## Week 4 — AI assistant
 Deliverable: users ask financial questions and get accurate, traceable answers.
 
@@ -72,3 +84,8 @@ Deliverable: private beta release.
 | 2026-12-04 | Authentication API | Own email/password login, Argon2 hashes, revocable sessions in an HttpOnly cookie |
 | 2026-12-04 | Statement upload to dashboard | CSV/XLSX import, rule-based and custom categories, monthly and category charts, user guide |
 | 2026-12-05 | Undo an upload | `DELETE /imports/{id}` removes the upload and the rows it added; recent uploads list on the dashboard |
+| 2026-12-05 | Dashboard redesign, stage 1 | Single activity list, period views, upload by source, `/analytics/summary` |
+| 2026-12-05 | Old Excel statements | `.xls` import, including tab-separated files with that name |
+| 2026-12-05 | Salary, savings and payees | `/profile`, `payee_rules`, balance read from statements; category saves moved to POST; query strings kept out of access logs |
+| 2026-12-05 | Salary view and new layout | Overview, Transactions and Manage sections; each month's salary split into spent, invested and left over, by category |
+| 2026-12-05 | Salary timing | Month-end pay can count for the next month; entered salary has an end month; expected months shown |

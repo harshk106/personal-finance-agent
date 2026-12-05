@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { button, card, input, label } from "@/components/ui";
+import { button, card, heading, input, label } from "@/components/ui";
 import { api, type Category, type CategoryType } from "@/lib/api";
 
 const GROUPS: [CategoryType, string][] = [
@@ -36,23 +36,23 @@ export function Categories({
 
   return (
     <section className={card} aria-labelledby="categories-title">
-      <h2 id="categories-title" className="font-medium">
+      <h2 id="categories-title" className={heading}>
         Categories
       </h2>
       <div className="mt-3 flex flex-col gap-3">
         {GROUPS.map(([type, title]) => (
           <div key={type}>
-            <h3 className="text-sm text-foreground/60">{title}</h3>
+            <h3 className="text-sm text-muted">{title}</h3>
             <ul className="mt-1 flex flex-wrap gap-2">
               {categories
                 .filter((c) => c.category_type === type)
                 .map((c) => (
                   <li
                     key={c.id}
-                    className="rounded-full border border-black/10 px-3 py-1 text-sm dark:border-white/15"
+                    className="rounded-full border border-line px-3 py-1 text-sm"
                   >
                     {c.name}
-                    {c.user_id && <span className="text-foreground/50"> (yours)</span>}
+                    {c.user_id && <span className="text-muted"> (yours)</span>}
                   </li>
                 ))}
             </ul>
@@ -77,7 +77,7 @@ export function Categories({
         <button className={button}>Add category</button>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-rose-600">
+        <p role="alert" className="mt-2 text-sm text-negative">
           {error}
         </p>
       )}

@@ -1,39 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f6f8;
+  --foreground: #151823;
+  --surface: #ffffff;
+  --muted: #565d6e;
+  --line: #e1e4eb;
+  --accent: #3a37a8;
+  --accent-text: #35329a;
+  --accent-soft: #eeedfb;
+  --hero: #23215f;
+  --negative: #b4232f;
+  --positive: #0f7048;
+  /* Chart series colours, checked for colour-blind separation and contrast on each surface. */
+  --series-income: #2a78d6;
+  --series-spending: #eb6834;
+  --series-invested: #14795a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0c0d12;
+    --foreground: #ededf2;
+    --surface: #16171f;
+    --muted: #a3a9ba;
+    --line: #2a2c39;
+    --accent: #5a57d1;
+    --accent-text: #b7b5ee;
+    --accent-soft: #23224a;
+    --hero: #2c2a78;
+    --negative: #ff8d94;
+    --positive: #5fd3a2;
+    --series-income: #3987e5;
+    --series-spending: #d95926;
+    --series-invested: #199e70;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-hero: var(--hero);
+  --color-negative: var(--negative);
+  --color-positive: var(--positive);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-manrope);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-}
-
-/* Chart series colours, checked for colour-blind separation and contrast on each surface. */
-:root {
-  --series-income: #2a78d6;
-  --series-spending: #eb6834;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --series-income: #3987e5;
-    --series-spending: #d95926;
-  }
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
 }

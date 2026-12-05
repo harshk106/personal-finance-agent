@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +15,19 @@ from app.core.config import get_settings
 from app.core.csrf import OriginCheckMiddleware
 from app.ingestion.parser import StatementError
 from app.services.errors import Conflict, Invalid, NotFound
+
+
+class _HideQueryStrings(logging.Filter):
+    """Searches can contain names from statements, so access logs keep only the path."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple) and len(record.args) == 5:
+            client, method, path, version, status = record.args
+            record.args = (client, method, str(path).split("?")[0], version, status)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_HideQueryStrings())
 
 settings = get_settings()
 

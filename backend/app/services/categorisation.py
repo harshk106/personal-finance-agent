@@ -4,6 +4,9 @@ import re
 from dataclasses import dataclass
 
 FEES_CATEGORY = "Fees & Charges"
+CARD_PAYMENT_CATEGORY = "Credit Card Payment"
+INVESTMENTS_CATEGORY = "Investments"
+SALARY_CATEGORY = "Salary"
 
 
 @dataclass(frozen=True)

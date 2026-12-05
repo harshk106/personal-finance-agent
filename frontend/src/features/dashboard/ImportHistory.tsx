@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { card, quietButton } from "@/components/ui";
+import { card, heading, quietButton } from "@/components/ui";
 import { api, type Account, type ImportResult } from "@/lib/api";
 
 const uploadedAt = (value: string) =>
@@ -44,15 +44,15 @@ export function ImportHistory({
 
   return (
     <section className={card} aria-labelledby="uploads-title">
-      <h2 id="uploads-title" className="font-medium">
+      <h2 id="uploads-title" className={heading}>
         Recent uploads
       </h2>
-      <ul className="mt-2 divide-y divide-black/10 text-sm dark:divide-white/15">
+      <ul className="mt-2 divide-y divide-line text-sm">
         {imports.map((job) => (
           <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <div className="min-w-0">
               <p className="break-words">{job.file_name}</p>
-              <p className="text-foreground/60">
+              <p className="text-muted">
                 {accounts.find((account) => account.id === job.account_id)?.account_name} ·{" "}
                 {uploadedAt(job.created_at)} · {job.successful_rows} added
               </p>

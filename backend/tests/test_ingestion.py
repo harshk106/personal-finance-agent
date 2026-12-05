@@ -3,6 +3,7 @@ from decimal import Decimal
 from io import BytesIO
 
 import pytest
+import xlwt
 from openpyxl import Workbook
 
 from app.ingestion.parser import StatementError, parse_statement
@@ -121,3 +122,62 @@ def test_categorisation_rules(
     result = classify(description, direction, account)
 
     assert (result.transaction_type, result.category) == expected
+
+
+def _xls() -> bytes:
+    book = xlwt.Workbook()
+    sheet = book.add_sheet("Statement")
+    dated = xlwt.easyxf(num_format_str="DD/MM/YYYY")
+    for column, heading in enumerate(["Date", "Narration", "Ref No", "Withdrawal", "Deposit"]):
+        sheet.write(1, column, heading)
+    sheet.write(0, 0, "Sample Bank")
+    sheet.write(2, 0, date(2026, 11, 5), dated)
+    sheet.write(2, 1, "TEA STALL")
+    sheet.write(2, 2, 1001)
+    sheet.write(2, 3, 50.1)
+    buffer = BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
+def test_reads_old_excel_files() -> None:
+    result = parse_statement("s.xls", _xls())
+
+    assert (result.file_type, result.errors) == ("XLS", [])
+    row = result.rows[0]
+    assert (row.transaction_date, row.amount, row.direction, row.reference) == (
+        date(2026, 11, 5),
+        Decimal("50.10"),
+        "DEBIT",
+        "1001",
+    )
+
+
+def test_reads_tab_separated_text_named_xls() -> None:
+    content = b"Date\tNarration\tDebit\tCredit\n05/11/2026\tTEA\t50.00\t\n"
+
+    assert parse_statement("s.xls", content).rows[0].amount == Decimal("50.00")
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (b"<html><table></table></html>", "web page"),
+        (b"not a spreadsheet", "cannot be read"),
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1 broken", "damaged"),
+    ],
+)
+def test_unreadable_xls_files_are_refused(content: bytes, reason: str) -> None:
+    with pytest.raises(StatementError, match=reason):
+        parse_statement("s.xls", content)
+
+
+@pytest.mark.parametrize("newest_first", [False, True])
+def test_closing_balance_is_the_latest_rows(newest_first: bool) -> None:
+    rows = ["05/11/2026,A,10,,990.00", "07/11/2026,B,,5,995.00"]
+    if newest_first:
+        rows.reverse()
+
+    result = parse_statement("s.csv", _csv("Date,Narration,Debit,Credit,Balance", *rows))
+
+    assert result.closing_balance == (Decimal("995.00"), date(2026, 11, 7))
