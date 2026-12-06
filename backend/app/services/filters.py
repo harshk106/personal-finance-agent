@@ -13,8 +13,8 @@ from app.services.categorisation import (
 )
 from app.services.periods import period_bounds
 
-View = Literal["all", "uncategorised", "card", "investments", "income"]
-VIEWS: tuple[View, ...] = ("all", "uncategorised", "card", "investments", "income")
+View = Literal["all", "uncategorised", "card", "investments", "income", "added"]
+VIEWS: tuple[View, ...] = ("all", "uncategorised", "card", "investments", "income", "added")
 SPENDING_TYPES = ("EXPENSE", "FEE", "REFUND")
 
 
@@ -52,6 +52,8 @@ def in_view(user_id: uuid.UUID, view: View) -> ColumnElement[bool]:
         return invested()
     if view == "income":
         return Transaction.transaction_type == "INCOME"
+    if view == "added":
+        return Transaction.import_id.is_(None)
     return true()
 
 

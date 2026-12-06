@@ -210,6 +210,9 @@ export function Overview({
                 ["Bank and cash", summary.other_expense],
                 ["Credit card", summary.card_expense],
                 ["Card bills paid from bank", summary.card_bills_paid],
+                ...(Number(summary.cash_logged) > 0
+                  ? [["Logged cash, counted when withdrawn", summary.cash_logged]]
+                  : []),
               ].map(([name, value]) => (
                 <div key={name} className="flex justify-between gap-3 py-2">
                   <dt>{name}</dt>

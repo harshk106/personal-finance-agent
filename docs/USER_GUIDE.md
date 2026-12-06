@@ -45,6 +45,9 @@ Look at one **month**, a **financial year** (April to March) or **all time**.
 - **Where it was spent** lists each category with its share of salary. Select one to see its payments.
 - **Each month against salary** compares months; select a month to open it.
 - **Savings in bank now** is your latest balance: read from your statement if it has a balance column (upload it again if you imported it before this feature), or entered by you. With several banks, enter the total yourself.
+- **Add expense** records spending that is not in a statement, such as cash. Choose how you paid; leave the category blank for a suggestion.
+- Cash taken out at an ATM already counts as spending. Tick **From cash I took out at an ATM** and the entry is listed but not counted again.
+- If an expense you added later appears in an uploaded statement, you are asked to **merge** them so it is counted once. The statement row keeps your category and note.
 - **Transactions** holds the full list, and **Manage** holds uploads, categories and remembered payees.
 - **Month by month** chart. Select a month to open it, or choose **Show as table**.
 - **Where it went**: bank and cash against credit card, and spending by category. Select a category to list its transactions.

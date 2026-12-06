@@ -68,6 +68,8 @@ Authentication: any route that touches user data takes `CurrentUser` (`app/api/d
 
 The frontend calls the backend over HTTP using `NEXT_PUBLIC_API_URL`; fetch helpers and response types live in `frontend/src/lib/api.ts`. The backend allows that browser origin through `CORS_ORIGINS`.
 
+Expenses added by hand are transactions with no import (`services/expenses.py`). Cash entries marked `paid_from_cash` are listed but excluded from totals, because ATM withdrawals already count; hand-added entries that match a statement row (same amount, within two days) are offered for merging, never merged silently.
+
 Category choices are remembered per payee (`services/payees.py`, exact key from the UPI ID or description words) and never overwrite rows the user set by hand.
 
 Statement flow: `ingestion/parser.py` (refuses to guess) → `ingestion/fingerprint.py` → `services/imports.py`, which categorises with `services/categorisation.py`. Totals come only from `services/analytics.py`, which shares its SQL conditions with the transaction list through `services/filters.py`; the frontend displays the backend's decimal strings and never adds money up. A period is a month, a financial year (April to March, named by its starting year) or all time. A month's salary is what its statements categorise as Salary (for users paid at month end, credits from the 20th count for the next month), otherwise the salary the user entered, up to its end month; saved is salary less expense, and left is saved less investments. The upload form sends a source (bank or credit card) and the backend picks or creates the account.

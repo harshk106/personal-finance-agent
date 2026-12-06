@@ -10,6 +10,7 @@ const VIEWS: [View, string][] = [
   ["card", "Credit card"],
   ["investments", "Investments"],
   ["income", "Income"],
+  ["added", "Added by you"],
 ];
 
 const DIRECTIONS: [Direction, string][] = [
@@ -58,6 +59,7 @@ export function Activity({
   categories,
   onQuery,
   onCategory,
+  onDelete,
   remember,
   onRemember,
   saving,
@@ -71,6 +73,7 @@ export function Activity({
   categories: Category[];
   onQuery: (change: Partial<TransactionQuery>) => void;
   onCategory: (id: string, categoryId: string | null) => void;
+  onDelete: (item: Transaction) => void;
   /** Whether a chosen category also applies to the same payee. */
   remember: boolean;
   onRemember: (value: boolean) => void;
@@ -224,6 +227,26 @@ export function Activity({
                       {saving?.id === item.id && <span className="text-xs text-muted">Saving…</span>}
                       {item.on_card && (
                         <span className={`${tag} bg-accent-soft text-accent-text`}>Credit card</span>
+                      )}
+                      {item.manual && (
+                        <span className={`${tag} bg-accent-soft text-accent-text`}>
+                          Added by you
+                        </span>
+                      )}
+                      {item.paid_from_cash && (
+                        <span className={`${tag} bg-background text-muted`}>
+                          From withdrawn cash, not counted again
+                        </span>
+                      )}
+                      {item.manual && (
+                        <button
+                          type="button"
+                          className="min-h-9 rounded-lg px-2 text-xs font-semibold text-negative underline"
+                          aria-label={`Delete ${item.raw_description}`}
+                          onClick={() => onDelete(item)}
+                        >
+                          Delete
+                        </button>
                       )}
                       {item.transaction_type === "REFUND" && (
                         <span className={`${tag} bg-background text-muted`}>Refund</span>

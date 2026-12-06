@@ -49,7 +49,7 @@ Everything on one screen, then divided. "Year" is the financial year, April to M
 - [x] Stage 1: one activity list, upload by bank or credit card (no account form), month,
       financial year and all-time views, invested and left-over totals, credit card division
 - [x] Salary block, savings (bank balance), manual categorising and remembered payees
-- [ ] Stage 2: add daily expenses by hand, with a merge prompt for matching statement rows
+- [x] Stage 2: add daily expenses by hand, with a merge prompt for matching statement rows
 - [ ] Stage 3: trips, totalled apart from daily spending
 - [ ] Stage 4: recurring expenses, including SIPs
 - [ ] Stage 5: market investments with current value (mutual fund NAV source to be checked;
@@ -89,3 +89,4 @@ Deliverable: private beta release.
 | 2026-12-05 | Salary, savings and payees | `/profile`, `payee_rules`, balance read from statements; category saves moved to POST; query strings kept out of access logs |
 | 2026-12-05 | Salary view and new layout | Overview, Transactions and Manage sections; each month's salary split into spent, invested and left over, by category |
 | 2026-12-05 | Salary timing | Month-end pay can count for the next month; entered salary has an end month; expected months shown |
+| 2026-12-06 | Add expense | Hand-added expenses with cash handling, and merge prompts for statement matches |

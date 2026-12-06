@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { button } from "@/components/ui";
+import { button, quietButton } from "@/components/ui";
 import type { User } from "@/lib/api";
 
 export type Tab = "overview" | "transactions" | "manage";
@@ -17,6 +17,7 @@ export function Shell({
   tab,
   onTab,
   onUpload,
+  onAddExpense,
   onSignOut,
   needsCategory,
   children,
@@ -25,6 +26,7 @@ export function Shell({
   tab: Tab;
   onTab: (tab: Tab) => void;
   onUpload: () => void;
+  onAddExpense: () => void;
   onSignOut: () => void;
   needsCategory: number;
   children: ReactNode;
@@ -41,9 +43,14 @@ export function Shell({
           </span>
           <p className="font-display font-extrabold leading-tight">Personal Finance AI</p>
         </div>
-        <button type="button" onClick={onUpload} className={`${button} lg:mt-3`}>
-          Upload statement
-        </button>
+        <div className="grid grid-cols-2 gap-2 lg:mt-3 lg:grid-cols-1">
+          <button type="button" onClick={onAddExpense} className={button}>
+            Add expense
+          </button>
+          <button type="button" onClick={onUpload} className={quietButton}>
+            Upload statement
+          </button>
+        </div>
         <nav aria-label="Sections" className="flex gap-1 lg:flex-col">
           {TABS.map(([value, text, icon]) => (
             <button

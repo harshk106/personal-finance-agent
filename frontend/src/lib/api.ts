@@ -84,6 +84,8 @@ export type Transaction = {
   raw_description: string;
   category_id: string | null;
   on_card: boolean;
+  manual: boolean;
+  paid_from_cash: boolean;
 };
 export type SalarySource = "statement" | "entered" | "mixed";
 export type MonthTotals = {
@@ -97,7 +99,7 @@ export type MonthTotals = {
   salary_paid_on: string | null;
   left: string | null;
 };
-export type View = "all" | "uncategorised" | "card" | "investments" | "income";
+export type View = "all" | "uncategorised" | "card" | "investments" | "income" | "added";
 export type Summary = {
   income: string;
   expense: string;
@@ -105,6 +107,7 @@ export type Summary = {
   card_expense: string;
   other_expense: string;
   card_bills_paid: string;
+  cash_logged: string;
   months_with_data: number;
   counts: Record<View, number>;
   salary_received: string;
@@ -134,6 +137,23 @@ export type SalaryChange = {
   same_until: string | null;
   pays_next_month: boolean;
 };
+export type PaidWith = "BANK" | "CARD" | "CASH";
+export type NewExpense = {
+  amount: string;
+  what: string;
+  spent_on: string;
+  category_id: string | null;
+  paid_with: PaidWith;
+  from_withdrawn_cash: boolean;
+};
+type MatchSide = {
+  id: string;
+  transaction_date: string;
+  amount: string;
+  raw_description: string;
+  category_name: string | null;
+};
+export type Match = { expense: MatchSide; statement: MatchSide };
 export type Upcoming = { months: string[]; salary: string | null; total: string | null };
 export type PayeeRule = { id: string; payee: string; direction: string; category_name: string };
 export type Categorised = { payee: string | null; also_updated: number };
@@ -204,6 +224,14 @@ export const api = {
   setSalary: (change: SalaryChange) =>
     request<Profile>("/profile/salary", json("POST", change)),
   upcoming: () => request<Upcoming>("/analytics/upcoming"),
+  addExpense: (expense: NewExpense) =>
+    request<Transaction>("/expenses", json("POST", expense)),
+  deleteExpense: (id: string) => request<void>(`/expenses/${id}`, { method: "DELETE" }),
+  matches: () => request<Match[]>("/expenses/matches"),
+  mergeExpense: (id: string, statementId: string) =>
+    request<void>(`/expenses/${id}/merge`, json("POST", { statement_id: statementId })),
+  expenseNotMatched: (id: string) =>
+    request<void>(`/expenses/${id}/not-matched`, { method: "POST" }),
   setBalance: (amount: string | null) =>
     request<Profile>("/profile/balance", json("POST", { bank_balance: amount })),
   payees: () => request<PayeeRule[]>("/payees"),

@@ -18,7 +18,11 @@ from app.schemas.finance import (
     CategoryCreate,
     CategoryResponse,
     CategoryTotalResponse,
+    ExpenseCreate,
     ImportResponse,
+    MatchResponse,
+    MatchSide,
+    MergeRequest,
     MonthResponse,
     PayeeRuleResponse,
     ProfileResponse,
@@ -30,7 +34,16 @@ from app.schemas.finance import (
     UpcomingResponse,
 )
 from app.schemas.text import ensure_storable
-from app.services import accounts, analytics, categories, imports, payees, profile, transactions
+from app.services import (
+    accounts,
+    analytics,
+    categories,
+    expenses,
+    imports,
+    payees,
+    profile,
+    transactions,
+)
 from app.services.filters import View
 
 router = APIRouter()
@@ -144,6 +157,58 @@ def set_category(
     return CategorisedResponse(
         transaction=_transaction(*done.row), payee=done.payee, also_updated=done.also_updated
     )
+
+
+@router.post("/expenses", response_model=TransactionResponse, status_code=201, tags=["expenses"])
+def add_expense(body: ExpenseCreate, me: CurrentUser, db: DbSession):
+    done = expenses.add_expense(
+        db,
+        me.user.id,
+        amount=body.amount,
+        what=body.what,
+        spent_on=body.spent_on,
+        category_id=body.category_id,
+        paid_with=body.paid_with,
+        from_withdrawn_cash=body.from_withdrawn_cash,
+    )
+    return _transaction(*done)
+
+
+@router.delete("/expenses/{expense_id}", status_code=204, tags=["expenses"])
+def delete_expense(expense_id: uuid.UUID, me: CurrentUser, db: DbSession) -> None:
+    expenses.delete_expense(db, me.user.id, expense_id)
+
+
+@router.get("/expenses/matches", response_model=list[MatchResponse], tags=["expenses"])
+def expense_matches(me: CurrentUser, db: DbSession):
+    def side(row: Transaction, category: str | None) -> MatchSide:
+        return MatchSide(
+            id=row.id,
+            transaction_date=row.transaction_date,
+            amount=row.amount,
+            raw_description=row.raw_description,
+            category_name=category,
+        )
+
+    return [
+        MatchResponse(
+            expense=side(m.expense, m.expense_category),
+            statement=side(m.statement, m.statement_category),
+        )
+        for m in expenses.find_matches(db, me.user.id)
+    ]
+
+
+@router.post("/expenses/{expense_id}/merge", status_code=204, tags=["expenses"])
+def merge_expense(
+    expense_id: uuid.UUID, body: MergeRequest, me: CurrentUser, db: DbSession
+) -> None:
+    expenses.merge(db, me.user.id, expense_id, body.statement_id)
+
+
+@router.post("/expenses/{expense_id}/not-matched", status_code=204, tags=["expenses"])
+def expense_not_matched(expense_id: uuid.UUID, me: CurrentUser, db: DbSession) -> None:
+    expenses.dismiss(db, me.user.id, expense_id)
 
 
 @router.get("/payees", response_model=list[PayeeRuleResponse], tags=["payees"])

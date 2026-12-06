@@ -8,6 +8,7 @@ import {
   ApiError,
   type Account,
   type Category,
+  type Match,
   type CategoryTotal,
   type ImportResult,
   type MonthTotals,
@@ -25,7 +26,9 @@ import { financialYearLabel, financialYearMonths, financialYearOf, monthLabel } 
 
 import { Activity } from "./Activity";
 import { Categories } from "./Categories";
+import { ExpenseDialog } from "./ExpenseDialog";
 import { ImportHistory } from "./ImportHistory";
+import { Matches } from "./Matches";
 import { Overview } from "./Overview";
 import { Payees } from "./Payees";
 import { PeriodPicker } from "./PeriodPicker";
@@ -41,6 +44,7 @@ type Data = {
   imports: ImportResult[];
   profile: Profile;
   upcoming: Upcoming;
+  matches: Match[];
   payees: PayeeRule[];
 };
 type Figures = { key: string; summary: Summary; totals: CategoryTotal[] };
@@ -55,7 +59,7 @@ const FIRST_QUERY: TransactionQuery = {
 };
 
 async function fetchOverview(): Promise<Data> {
-  const [user, accounts, categories, months, imports, profile, payees, upcoming] = await Promise.all([
+  const [user, accounts, categories, months, imports, profile, payees, upcoming, matches] = await Promise.all([
     api.me(),
     api.accounts(),
     api.categories(),
@@ -64,8 +68,9 @@ async function fetchOverview(): Promise<Data> {
     api.profile(),
     api.payees(),
     api.upcoming(),
+    api.matches(),
   ]);
-  return { user, accounts, categories, months, imports, profile, payees, upcoming };
+  return { user, accounts, categories, months, imports, profile, payees, upcoming, matches };
 }
 
 function toPeriod(mode: Period["mode"], value: string): Period {
@@ -90,6 +95,7 @@ export function Dashboard() {
   const [pickedYear, setPickedYear] = useState(0);
   const [query, setQuery] = useState(FIRST_QUERY);
   const [uploading, setUploading] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState("");
   const [remember, setRemember] = useState(true);
@@ -186,6 +192,18 @@ export function Dashboard() {
     }
   }
 
+  async function deleteEntry(item: Transaction) {
+    if (!window.confirm(`Delete "${item.raw_description}"? This cannot be undone.`)) return;
+    try {
+      await api.deleteExpense(item.id);
+      await reload();
+      setNotice({ failed: false, text: "Deleted." });
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401) fail(caught);
+      else setNotice({ failed: true, text: `Not deleted: ${String((caught as Error).message)}` });
+    }
+  }
+
   const saveSalary = async (change: SalaryChange) => {
     await api.setSalary(change);
     await reload();
@@ -271,6 +289,7 @@ export function Dashboard() {
       tab={tab}
       onTab={showTab}
       onUpload={() => setUploading(true)}
+      onAddExpense={() => setAdding(true)}
       onSignOut={logOut}
       needsCategory={current?.summary.counts.uncategorised ?? 0}
     >
@@ -278,6 +297,10 @@ export function Dashboard() {
         <p role="alert" className="text-sm text-negative">
           {error}
         </p>
+      )}
+
+      {tab !== "manage" && (
+        <Matches matches={overview.matches} onChanged={reload} onError={fail} />
       )}
 
       {tab === "manage" ? (
@@ -352,6 +375,7 @@ export function Dashboard() {
               categories={overview.categories}
               onQuery={(change) => setQuery((q) => ({ ...q, ...change }))}
               onCategory={changeCategory}
+              onDelete={deleteEntry}
               remember={remember}
               onRemember={setRemember}
               saving={saving}
@@ -361,6 +385,13 @@ export function Dashboard() {
         </>
       )}
 
+      {adding && (
+        <ExpenseDialog
+          categories={overview.categories}
+          onClose={() => setAdding(false)}
+          onAdded={reload}
+        />
+      )}
       {uploading && <UploadDialog onClose={() => setUploading(false)} onImported={reload} />}
     </Shell>
   );

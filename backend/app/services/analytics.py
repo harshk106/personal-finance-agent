@@ -35,6 +35,8 @@ from app.services.profile import Profile, get_profile
 _ZERO = Decimal("0.00")
 SalarySource = Literal["statement", "entered", "mixed"]
 _EXPENSE = case(
+    # Cash taken out of an ATM was counted as spending when it was withdrawn.
+    (Transaction.paid_from_cash, _ZERO),
     (Transaction.transaction_type.in_(("EXPENSE", "FEE")), Transaction.amount),
     (Transaction.transaction_type == "REFUND", -Transaction.amount),
     else_=_ZERO,
@@ -83,6 +85,7 @@ class Summary:
     card_expense: Decimal
     other_expense: Decimal
     card_bills_paid: Decimal
+    cash_logged: Decimal
     months_with_data: int
     counts: dict[str, int]
     salary_received: Decimal
@@ -212,6 +215,7 @@ def summary(
     period = owned_in_period(user_id, month, financial_year)
     card = case((on_card(user_id), _EXPENSE), else_=_ZERO)
     bills = case((card_bill_from_bank(user_id), Transaction.amount), else_=_ZERO)
+    cash = case((Transaction.paid_from_cash, Transaction.amount), else_=_ZERO)
     months = func.count(func.distinct(func.to_char(Transaction.transaction_date, "YYYY-MM")))
     paid_salary = case((salary(), Transaction.amount), else_=_ZERO)
     counts = [func.count().filter(in_view(user_id, view)) for view in VIEWS]
@@ -222,6 +226,7 @@ def summary(
             _total(_invested()),
             _total(card),
             _total(bills),
+            _total(cash),
             months,
             _total(paid_salary),
             *counts,
@@ -229,7 +234,7 @@ def summary(
         .select_from(Transaction)
         .where(*period)
     ).one()
-    income, expense, put, on_cards, paid, with_data, received, *by_view = row
+    income, expense, put, on_cards, paid, cash_spent, with_data, received, *by_view = row
     entered = get_profile(db, user_id).monthly_salary
     by_month = _months(db, user_id, month, financial_year)
     salaried = [m for m in by_month if m.salary is not None]
@@ -245,6 +250,7 @@ def summary(
         card_expense=on_cards,
         other_expense=expense - on_cards,
         card_bills_paid=paid,
+        cash_logged=cash_spent,
         months_with_data=with_data,
         counts=dict(zip(VIEWS, by_view, strict=True)),
         salary_received=received,
@@ -273,6 +279,7 @@ def category_totals(
         .where(
             *owned_in_period(user_id, month, financial_year),
             Transaction.transaction_type.in_(SPENDING_TYPES),
+            Transaction.paid_from_cash.is_(False),
         )
         .group_by(Transaction.category_id, Category.name)
         .order_by(total.desc(), Category.name)

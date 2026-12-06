@@ -74,6 +74,8 @@ class TransactionResponse(BaseModel):
     category_id: uuid.UUID | None
     category_name: str | None
     on_card: bool
+    manual: bool
+    paid_from_cash: bool
 
 
 class TransactionPage(BaseModel):
@@ -147,6 +149,7 @@ class SummaryResponse(_FromModel):
     card_expense: Decimal
     other_expense: Decimal
     card_bills_paid: Decimal
+    cash_logged: Decimal
     months_with_data: int
     counts: dict[str, int]
     salary_received: Decimal
@@ -168,3 +171,37 @@ class CategoryTotalResponse(_FromModel):
     name: str
     amount: Decimal
     share: int | None
+
+
+PaidWith = Literal["BANK", "CARD", "CASH"]
+
+
+class ExpenseCreate(BaseModel):
+    amount: Annotated[Money, Field(gt=0)]
+    what: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+        AfterValidator(ensure_storable),
+    ]
+    spent_on: date
+    category_id: uuid.UUID | None = None
+    paid_with: PaidWith = "BANK"
+    # For cash: whether it came from money withdrawn at an ATM, so it is not counted twice.
+    from_withdrawn_cash: bool = True
+
+
+class MatchSide(BaseModel):
+    id: uuid.UUID
+    transaction_date: date
+    amount: Decimal
+    raw_description: str
+    category_name: str | None
+
+
+class MatchResponse(BaseModel):
+    expense: MatchSide
+    statement: MatchSide
+
+
+class MergeRequest(BaseModel):
+    statement_id: uuid.UUID

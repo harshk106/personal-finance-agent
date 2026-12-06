@@ -1,6 +1,7 @@
 """Upload to totals, end to end. Expected figures are added up by hand from the sample file."""
 
 from datetime import date
+from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 
@@ -329,8 +330,16 @@ def test_financial_year_runs_april_to_march(two_sources: TestClient) -> None:
         "card_expense": "450.00",
         "other_expense": "300.00",
         "card_bills_paid": "700.00",
+        "cash_logged": "0.00",
         "months_with_data": 2,
-        "counts": {"all": 7, "uncategorised": 0, "card": 3, "investments": 2, "income": 1},
+        "counts": {
+            "all": 7,
+            "uncategorised": 0,
+            "card": 3,
+            "investments": 2,
+            "income": 1,
+            "added": 0,
+        },
         "salary_received": "5000.00",
         "other_income": "0.00",
         "monthly_salary": None,
@@ -593,3 +602,138 @@ def test_a_bad_end_month_is_rejected(me: TestClient, month: str) -> None:
     body = {"monthly_salary": "1", "same_until": month}
 
     assert me.post("/profile/salary", json=body).status_code == 422
+
+
+def _expense(client: TestClient, **extra) -> dict:
+    body = {"amount": "250.50", "what": "Chai and snacks", "spent_on": "2026-11-20"} | extra
+    response = client.post("/expenses", json=body)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_a_hand_added_expense_counts_like_any_other(loaded: TestClient) -> None:
+    before = loaded.get("/analytics/summary", params={"month": "2026-11"}).json()
+
+    added = _expense(loaded, category_id=_category(loaded, "Food & Dining"))
+
+    assert (added["manual"], added["category_name"], added["transaction_type"]) == (
+        True,
+        "Food & Dining",
+        "EXPENSE",
+    )
+    after = loaded.get("/analytics/summary", params={"month": "2026-11"}).json()
+    assert Decimal(after["expense"]) - Decimal(before["expense"]) == Decimal("250.50")
+    assert after["counts"]["added"] == 1
+    assert [
+        t["raw_description"]
+        for t in loaded.get("/transactions", params={"view": "added"}).json()["items"]
+    ] == ["Chai and snacks"]
+
+
+def test_cash_from_the_atm_is_not_counted_twice(loaded: TestClient) -> None:
+    before = loaded.get("/analytics/summary", params={"month": "2026-11"}).json()
+
+    cash = _expense(loaded, paid_with="CASH", from_withdrawn_cash=True)
+    other = _expense(loaded, paid_with="CASH", from_withdrawn_cash=False, what="Found cash")
+
+    after = loaded.get("/analytics/summary", params={"month": "2026-11"}).json()
+    assert cash["paid_from_cash"] and not other["paid_from_cash"]
+    # Only the entry that did not come from a withdrawal adds to spending.
+    assert Decimal(after["expense"]) - Decimal(before["expense"]) == Decimal("250.50")
+    assert after["cash_logged"] == "250.50"
+    names = [
+        r["name"] for r in loaded.get("/analytics/categories", params={"month": "2026-11"}).json()
+    ]
+    assert names.count("Uncategorised") <= 1
+
+
+def test_a_card_expense_goes_on_the_card(me: TestClient) -> None:
+    added = _expense(me, paid_with="CARD")
+
+    assert added["on_card"] is True
+    kinds = {a["account_type"] for a in me.get("/accounts").json()}
+    assert kinds == {"CREDIT_CARD"}
+
+
+def test_an_expense_needs_a_sensible_date_amount_and_category(loaded: TestClient) -> None:
+    income = _category(loaded, "Salary")
+    base = {"amount": "10", "what": "x", "spent_on": "2026-11-20"}
+
+    assert loaded.post("/expenses", json=base | {"spent_on": "2099-01-01"}).status_code == 422
+    assert loaded.post("/expenses", json=base | {"amount": "0"}).status_code == 422
+    assert loaded.post("/expenses", json=base | {"what": "  "}).status_code == 422
+    assert loaded.post("/expenses", json=base | {"category_id": income}).status_code == 422
+
+
+def test_an_expense_is_suggested_a_category(me: TestClient) -> None:
+    assert _expense(me, what="Swiggy dinner")["category_name"] == "Food & Dining"
+
+
+def test_only_hand_added_expenses_can_be_deleted(loaded: TestClient) -> None:
+    mine = _expense(loaded)
+    imported = _find(loaded, "ATM")
+
+    assert loaded.delete(f"/expenses/{imported['id']}").status_code == 404
+    assert loaded.delete(f"/expenses/{mine['id']}").status_code == 204
+    assert loaded.get("/transactions", params={"view": "added"}).json()["total"] == 0
+
+
+def test_matching_expenses_are_offered_and_merged(loaded: TestClient) -> None:
+    grocer = _find(loaded, "BIGBASKET")
+    entry = _expense(
+        loaded,
+        amount=grocer["amount"],
+        what="Fruit and veg",
+        spent_on=grocer["transaction_date"],
+        category_id=_category(loaded, "Health"),
+    )
+    month = grocer["transaction_date"][:7]
+    before = loaded.get("/analytics/summary", params={"month": month}).json()["expense"]
+
+    matches = loaded.get("/expenses/matches").json()
+    assert [(m["expense"]["id"], m["statement"]["id"]) for m in matches] == [
+        (entry["id"], grocer["id"])
+    ]
+    assert (
+        loaded.post(
+            f"/expenses/{entry['id']}/merge", json={"statement_id": grocer["id"]}
+        ).status_code
+        == 204
+    )
+
+    merged = _find(loaded, "BIGBASKET")
+    assert (merged["category_name"], merged["manual"]) == ("Health", False)
+    assert loaded.get("/expenses/matches").json() == []
+    # The payment is counted once: the entry went and the statement row stayed.
+    after = loaded.get("/analytics/summary", params={"month": month}).json()["expense"]
+    assert Decimal(after) == Decimal(before) - Decimal(entry["amount"])
+
+
+def test_a_dismissed_match_is_not_offered_again(loaded: TestClient) -> None:
+    grocer = _find(loaded, "BIGBASKET")
+    entry = _expense(
+        loaded, amount=grocer["amount"], what="Another shop", spent_on=grocer["transaction_date"]
+    )
+
+    assert loaded.post(f"/expenses/{entry['id']}/not-matched").status_code == 204
+
+    assert loaded.get("/expenses/matches").json() == []
+    assert loaded.get("/transactions", params={"view": "added"}).json()["total"] == 1
+
+
+def test_one_statement_row_matches_one_expense(loaded: TestClient) -> None:
+    grocer = _find(loaded, "BIGBASKET")
+    args = {"amount": grocer["amount"], "spent_on": grocer["transaction_date"]}
+    _expense(loaded, what="First", **args)
+    _expense(loaded, what="Second", **args)
+
+    assert len(loaded.get("/expenses/matches").json()) == 1
+
+
+def test_another_user_cannot_touch_my_expenses(me: TestClient) -> None:
+    mine = _expense(me)
+    other = _sign_up(TestClient(app), "ravi@example.com")
+
+    assert other.delete(f"/expenses/{mine['id']}").status_code == 404
+    assert other.post(f"/expenses/{mine['id']}/not-matched").status_code == 404
+    assert other.get("/transactions", params={"view": "added"}).json()["total"] == 0

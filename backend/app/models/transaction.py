@@ -11,6 +11,7 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -63,3 +64,14 @@ class Transaction(UuidPrimaryKeyMixin, OwnedMixin, TimestampMixin, Base):
     source_reference: Mapped[str | None] = mapped_column(Text)
     fingerprint: Mapped[str] = mapped_column(CHAR(64))
     categorisation_source: Mapped[str | None] = mapped_column(Text)
+    # Cash spending that came out of an ATM withdrawal, which already counted as spending.
+    paid_from_cash: Mapped[bool] = mapped_column(server_default=false())
+    # A hand-added expense the user said is not in the statement.
+    match_dismissed: Mapped[bool] = mapped_column(server_default=false())
+    # A statement row that took over a hand-added expense's category.
+    merged_with_entry: Mapped[bool] = mapped_column(server_default=false())
+
+    @property
+    def manual(self) -> bool:
+        """Added by hand rather than imported from a statement."""
+        return self.import_id is None
