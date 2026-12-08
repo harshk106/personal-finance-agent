@@ -10,6 +10,7 @@ import {
   type Category,
   type Match,
   type CategoryTotal,
+  type Flow,
   type ImportResult,
   type MonthTotals,
   type PayeeRule,
@@ -34,6 +35,7 @@ import { Overview } from "./Overview";
 import { Payees } from "./Payees";
 import { PeriodPicker } from "./PeriodPicker";
 import { SalaryFlow } from "./SalaryFlow";
+import { Sort } from "./Sort";
 import { Shell, type Tab } from "./Shell";
 import { UploadDialog } from "./UploadDialog";
 
@@ -48,7 +50,7 @@ type Data = {
   matches: Match[];
   payees: PayeeRule[];
 };
-type Figures = { key: string; summary: Summary; totals: CategoryTotal[] };
+type Figures = { key: string; summary: Summary; totals: CategoryTotal[]; flow: Flow };
 type List = { key: string; items: Transaction[]; total: number };
 
 const FIRST_QUERY: TransactionQuery = {
@@ -97,6 +99,7 @@ export function Dashboard() {
   const [query, setQuery] = useState(FIRST_QUERY);
   const [uploading, setUploading] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [sorting, setSorting] = useState(false);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState("");
   const [remember, setRemember] = useState(true);
@@ -138,9 +141,9 @@ export function Dashboard() {
     if (!ready) return;
     let stale = false;
     const period = toPeriod(mode, value);
-    Promise.all([api.summary(period), api.categoryTotals(period)])
-      .then(([summary, totals]) => {
-        if (!stale) setFigures({ key: periodKey, summary, totals });
+    Promise.all([api.summary(period), api.categoryTotals(period), api.flow(period)])
+      .then(([summary, totals, flow]) => {
+        if (!stale) setFigures({ key: periodKey, summary, totals, flow });
       })
       .catch(fail);
     return () => {
@@ -275,6 +278,7 @@ export function Dashboard() {
 
   function showTab(picked: Tab) {
     setTab(picked);
+    setSorting(false);
     setNotice(null);
     window.scrollTo(0, 0);
   }
@@ -354,12 +358,21 @@ export function Dashboard() {
           </div>
           {!current ? (
             <p className="text-sm text-muted">Loading…</p>
+          ) : sorting ? (
+            <Sort
+              period={toPeriod(mode, value)}
+              title={title}
+              categories={overview.categories}
+              onChanged={reload}
+              onClose={() => setSorting(false)}
+            />
           ) : tab === "overview" ? (
             <Overview
               period={toPeriod(mode, value)}
               title={title}
               summary={current.summary}
               totals={current.totals}
+              flow={current.flow}
               months={overview.months}
               shownMonths={shownMonths}
               profile={overview.profile}
@@ -368,6 +381,7 @@ export function Dashboard() {
               onBalance={saveBalance}
               onMonth={pickMonth}
               onTransactions={showTransactions}
+              onSort={() => setSorting(true)}
             />
           ) : (
             <Activity

@@ -70,6 +70,8 @@ The frontend calls the backend over HTTP using `NEXT_PUBLIC_API_URL`; fetch help
 
 The assistant (`agents/assistant.py`, `agents/tools.py`, routes in `api/routes/chat.py`) is a bounded tool loop on the Anthropic Messages API. Its tools are read-only wrappers over `services/`, run in-process for the signed-in user; the model never sees SQL or does arithmetic that matters (`compare_periods` computes differences). Every rupee amount in an answer is checked against the tool results and flagged if absent. Tests use a scripted stand-in model (`tests/test_assistant.py`), so they need no key.
 
+`services/sorting.py` groups uncategorised transactions by payee for the Sort screen; `agents/categoriser.py` only suggests categories (one strict tool call), and a choice is saved through `services/transactions.set_category` like any other. `analytics.flow` builds the salary-to-categories picture from `summary` and `category_totals`.
+
 Expenses added by hand are transactions with no import (`services/expenses.py`). Cash entries marked `paid_from_cash` are listed but excluded from totals, because ATM withdrawals already count; hand-added entries that match a statement row (same amount, within two days) are offered for merging, never merged silently.
 
 Category choices are remembered per payee (`services/payees.py`, exact key from the UPI ID or description words) and never overwrite rows the user set by hand.

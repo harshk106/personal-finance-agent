@@ -19,6 +19,7 @@ from app.schemas.finance import (
     CategoryResponse,
     CategoryTotalResponse,
     ExpenseCreate,
+    FlowResponse,
     ImportResponse,
     MatchResponse,
     MatchSide,
@@ -249,6 +250,11 @@ def upcoming_salary(me: CurrentUser, db: DbSession):
 @router.get("/analytics/summary", response_model=SummaryResponse, tags=["analytics"])
 def summary(me: CurrentUser, db: DbSession, period: Period):
     return analytics.summary(db, me.user.id, *period)
+
+
+@router.get("/analytics/flow", response_model=FlowResponse, tags=["analytics"])
+def money_flow(me: CurrentUser, db: DbSession, period: Period):
+    return analytics.flow(db, me.user.id, *period)
 
 
 @router.get("/analytics/categories", response_model=list[CategoryTotalResponse], tags=["analytics"])

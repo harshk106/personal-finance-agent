@@ -43,6 +43,8 @@ const SECTIONS = [
       "Add expense records spending that is not in a statement, such as cash or a payment you want to note straight away. Choose how you paid; a category is suggested if you leave it blank.",
       "Cash taken out at an ATM is already counted as spending. Tick From cash I took out at an ATM and the entry is listed but not counted again.",
       "If an expense you added later appears in an uploaded statement, you are asked to merge them so it is counted once. The statement row keeps your category and note.",
+      "Sort them by payee, on Overview when some transactions have no category, lists uncategorised payees biggest first. One choice sorts every transaction from that payee, now and in later uploads. Suggest categories with AI proposes one for each; nothing is saved until you accept, and the payee descriptions shown are sent to Claude.",
+      "Where your salary went, on Overview, shows the salary splitting into its biggest spending categories, investments and what was left over.",
       "Ask answers questions about your own money in plain language, such as how much of a month's salary was left over. Each answer lists the lookups it is based on, and any amount that could not be matched to your records is flagged.",
       "The assistant needs an Anthropic account to work: your question and the matching figures and transaction descriptions are sent to Claude to write the answer. Clear conversation deletes what is stored.",
       "Use Transactions to search and sort payments (Added by you shows your own entries, which you can delete), and Manage for uploads, categories and remembered payees.",

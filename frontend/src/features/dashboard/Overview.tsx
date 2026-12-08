@@ -3,6 +3,7 @@
 import { card, heading, linkButton, quietButton } from "@/components/ui";
 import type {
   CategoryTotal,
+  Flow,
   MonthTotals,
   Period,
   Profile,
@@ -14,6 +15,7 @@ import type {
 import { dayLabel, money, monthLabel } from "@/lib/format";
 
 import { MonthlyChart } from "./Charts";
+import { MoneyFlow } from "./MoneyFlow";
 import { EditAmount } from "./EditAmount";
 import { SalaryFlow } from "./SalaryFlow";
 import { SpendList } from "./SpendList";
@@ -141,6 +143,7 @@ export function Overview({
   title,
   summary,
   totals,
+  flow,
   months,
   shownMonths,
   profile,
@@ -149,11 +152,13 @@ export function Overview({
   onBalance,
   onMonth,
   onTransactions,
+  onSort,
 }: {
   period: Period;
   title: string;
   summary: Summary;
   totals: CategoryTotal[];
+  flow: Flow;
   months: MonthTotals[];
   shownMonths: string[];
   profile: Profile;
@@ -162,6 +167,7 @@ export function Overview({
   onBalance: (amount: string | null) => Promise<void>;
   onMonth: (month: string) => void;
   onTransactions: (change: Partial<TransactionQuery>) => void;
+  onSort: () => void;
 }) {
   const selected = period.mode === "month" ? period.month : "";
   const unsorted = summary.counts.uncategorised;
@@ -175,6 +181,7 @@ export function Overview({
         onSalary={onSalary}
         onMoneyIn={() => onTransactions({ direction: "CREDIT" })}
       />
+      <MoneyFlow flow={flow} title={title} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SpendList
           key={title}
@@ -195,9 +202,9 @@ export function Overview({
               <button
                 type="button"
                 className={quietButton}
-                onClick={() => onTransactions({ view: "uncategorised" })}
+                onClick={onSort}
               >
-                Sort them now
+                Sort them by payee
               </button>
             </section>
           )}

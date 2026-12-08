@@ -290,3 +290,43 @@ def category_totals(
         CategoryTotal(key, name or "Uncategorised", amount, _share(amount, base))
         for key, name, amount in rows
     ]
+
+
+@dataclass(frozen=True)
+class FlowPart:
+    """Where part of the salary went. `kind` is spending, invested, left or overspent."""
+
+    kind: str
+    name: str
+    amount: Decimal
+    share: int | None = None
+    category_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class Flow:
+    salary: Decimal | None
+    parts: list[FlowPart]
+
+
+def flow(
+    db: Session, user_id: uuid.UUID, month: str | None, financial_year: int | None, top: int = 6
+) -> Flow:
+    """Salary in; the biggest spending categories, investments and what was left, out."""
+    figures = summary(db, user_id, month, financial_year)
+    spending = [t for t in category_totals(db, user_id, month, financial_year) if t.amount > 0]
+    parts = [FlowPart("spending", t.name, t.amount, t.share, t.category_id) for t in spending[:top]]
+    rest = spending[top:]
+    base = figures.salary if figures.salary is not None else figures.expense
+    if rest:
+        other = sum((t.amount for t in rest), Decimal(0))
+        parts.append(FlowPart("spending", "Other categories", other, _share(other, base)))
+    if figures.invested > 0:
+        parts.append(
+            FlowPart("invested", "Invested", figures.invested, _share(figures.invested, base))
+        )
+    if figures.left is not None:
+        kind = "left" if figures.left >= 0 else "overspent"
+        name = "Left over" if kind == "left" else "Overspent"
+        parts.append(FlowPart(kind, name, abs(figures.left), _share(abs(figures.left), base)))
+    return Flow(figures.salary, parts)

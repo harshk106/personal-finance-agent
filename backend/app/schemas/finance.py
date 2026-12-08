@@ -222,3 +222,46 @@ class ChatMessageResponse(_FromModel):
     sources: list[dict[str, Any]] | None
     unverified: list[str] | None
     created_at: datetime
+
+
+class SortGroup(BaseModel):
+    key: str
+    direction: str
+    count: int
+    total: Decimal
+    transaction_ids: list[uuid.UUID]
+    samples: list[str]
+
+
+class SortGroups(BaseModel):
+    total_groups: int
+    total_transactions: int
+    groups: list[SortGroup]
+
+
+class SortApply(BaseModel):
+    transaction_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    category_id: uuid.UUID
+
+
+class SortApplied(BaseModel):
+    sorted: int
+
+
+class SortSuggestion(BaseModel):
+    key: str
+    category_id: uuid.UUID
+    category: str
+
+
+class FlowPartResponse(_FromModel):
+    kind: Literal["spending", "invested", "left", "overspent"]
+    name: str
+    amount: Decimal
+    share: int | None
+    category_id: uuid.UUID | None
+
+
+class FlowResponse(_FromModel):
+    salary: Decimal | None
+    parts: list[FlowPartResponse]

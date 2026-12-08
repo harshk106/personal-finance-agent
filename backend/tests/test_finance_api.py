@@ -737,3 +737,26 @@ def test_another_user_cannot_touch_my_expenses(me: TestClient) -> None:
     assert other.delete(f"/expenses/{mine['id']}").status_code == 404
     assert other.post(f"/expenses/{mine['id']}/not-matched").status_code == 404
     assert other.get("/transactions", params={"view": "added"}).json()["total"] == 0
+
+
+def test_money_flow_splits_the_salary_into_where_it_went(client: TestClient) -> None:
+    me = _sign_up(client, "asha@example.com")
+    assert _upload(me, _account(me), SAMPLE).status_code == 201
+
+    flow = me.get("/analytics/flow", params={"month": "2026-11"}).json()
+    figures = me.get("/analytics/summary", params={"month": "2026-11"}).json()
+
+    parts = flow["parts"]
+    assert Decimal(flow["salary"]) == Decimal(figures["salary"])
+    assert {p["kind"] for p in parts} <= {"spending", "invested", "left", "overspent"}
+    spending = sum(Decimal(p["amount"]) for p in parts if p["kind"] == "spending")
+    assert spending == Decimal(figures["expense"])
+    invested = [p for p in parts if p["kind"] == "invested"]
+    assert sum(Decimal(p["amount"]) for p in invested) == Decimal(figures["invested"])
+    left = next(p for p in parts if p["kind"] in ("left", "overspent"))
+    assert Decimal(left["amount"]) == abs(Decimal(figures["left"]))
+    # Everything the salary became adds back up to the salary when nothing is overspent.
+    if left["kind"] == "left":
+        assert spending + sum(Decimal(p["amount"]) for p in invested) + Decimal(
+            left["amount"]
+        ) == Decimal(flow["salary"])
