@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     token_secret: SecretStr = SecretStr(_LOCAL_TOKEN_SECRET)
     session_hours: int = 12
 
+    # The assistant. Without a key here, the SDK also reads ANTHROPIC_API_KEY or `ant auth login`.
+    anthropic_api_key: SecretStr | None = None
+    assistant_model: str = "claude-opus-5-5"
+    # Retry on a fallback model if the first declines a request for safety reasons.
+    assistant_fallbacks: bool = True
+    assistant_questions_per_hour: int = 40
+
     @property
     def is_local(self) -> bool:
         return self.environment == "local"

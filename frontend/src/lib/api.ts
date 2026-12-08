@@ -137,6 +137,16 @@ export type SalaryChange = {
   same_until: string | null;
   pays_next_month: boolean;
 };
+export type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  /** What an answer was based on: the tool used and what it looked at. */
+  sources: { tool: string; input: Record<string, unknown> }[] | null;
+  /** Rupee amounts in the answer that no lookup in the records contained. */
+  unverified: string[] | null;
+  created_at: string;
+};
 export type PaidWith = "BANK" | "CARD" | "CASH";
 export type NewExpense = {
   amount: string;
@@ -224,6 +234,9 @@ export const api = {
   setSalary: (change: SalaryChange) =>
     request<Profile>("/profile/salary", json("POST", change)),
   upcoming: () => request<Upcoming>("/analytics/upcoming"),
+  chat: () => request<ChatMessage[]>("/chat"),
+  ask: (message: string) => request<ChatMessage[]>("/chat", json("POST", { message })),
+  clearChat: () => request<void>("/chat", { method: "DELETE" }),
   addExpense: (expense: NewExpense) =>
     request<Transaction>("/expenses", json("POST", expense)),
   deleteExpense: (id: string) => request<void>(`/expenses/${id}`, { method: "DELETE" }),

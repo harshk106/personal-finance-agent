@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import { button, quietButton } from "@/components/ui";
 import type { User } from "@/lib/api";
 
-export type Tab = "overview" | "transactions" | "manage";
+export type Tab = "overview" | "transactions" | "ask" | "manage";
 
 const TABS: [Tab, string, string][] = [
   ["overview", "Overview", "M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zM14 8h6V4h-6z"],
   ["transactions", "Transactions", "M4 6h16M4 12h16M4 18h10"],
+  ["ask", "Ask", "M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"],
   ["manage", "Manage", "M4 7h9m4 0h3M4 17h3m4 0h9M15 4v6M9 14v6"],
 ];
 

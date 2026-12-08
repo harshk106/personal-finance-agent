@@ -10,7 +10,7 @@ from app.api.errors import (
     service_error_handler,
     validation_error_handler,
 )
-from app.api.routes import auth, finance, health
+from app.api.routes import auth, chat, finance, health
 from app.core.config import get_settings
 from app.core.csrf import OriginCheckMiddleware
 from app.ingestion.parser import StatementError
@@ -56,3 +56,4 @@ for service_error in (NotFound, Conflict, Invalid, StatementError):
 
 app.include_router(auth.router)
 app.include_router(finance.router)
+app.include_router(chat.router)

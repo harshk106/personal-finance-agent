@@ -205,3 +205,20 @@ class MatchResponse(BaseModel):
 
 class MergeRequest(BaseModel):
     statement_id: uuid.UUID
+
+
+class ChatRequest(BaseModel):
+    message: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=1000),
+        AfterValidator(ensure_storable),
+    ]
+
+
+class ChatMessageResponse(_FromModel):
+    id: uuid.UUID
+    role: Literal["user", "assistant"]
+    content: str
+    sources: list[dict[str, Any]] | None
+    unverified: list[str] | None
+    created_at: datetime

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal Finance AI: an account and expense manager with a conversational assistant, for a small group of beta users. Web app first, WhatsApp in V1.1.
 
-The repo is at an early stage. Authentication, CSV/XLSX/XLS statement import, categories, totals and the dashboard exist; agents, WhatsApp, PDF import and budgets do not and much of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
+The repo is at an early stage. Authentication, CSV/XLSX/XLS statement import, categories, totals, hand-added expenses, the dashboard and a read-only chat assistant exist; WhatsApp, PDF import, budgets, trips, recurring items and investments with market value do not and much of `docs/` describes the intended design, not existing code. Check `docs/IMPLEMENTATION_PLAN.md` for what is actually built, and update its checkboxes and progress log when you finish a plan item.
 
 ## Commands
 
@@ -67,6 +67,8 @@ Dependency direction is `api` → `services` → `models`/`db`.
 Authentication: any route that touches user data takes `CurrentUser` (`app/api/dependencies.py`), which verifies the session cookie and scopes the request's database session to that user. The token only names a row in `auth_sessions`, so deleting the row signs out. State-changing requests from origins outside `CORS_ORIGINS` are refused. Browser calls from the frontend need `credentials: "include"`.
 
 The frontend calls the backend over HTTP using `NEXT_PUBLIC_API_URL`; fetch helpers and response types live in `frontend/src/lib/api.ts`. The backend allows that browser origin through `CORS_ORIGINS`.
+
+The assistant (`agents/assistant.py`, `agents/tools.py`, routes in `api/routes/chat.py`) is a bounded tool loop on the Anthropic Messages API. Its tools are read-only wrappers over `services/`, run in-process for the signed-in user; the model never sees SQL or does arithmetic that matters (`compare_periods` computes differences). Every rupee amount in an answer is checked against the tool results and flagged if absent. Tests use a scripted stand-in model (`tests/test_assistant.py`), so they need no key.
 
 Expenses added by hand are transactions with no import (`services/expenses.py`). Cash entries marked `paid_from_cash` are listed but excluded from totals, because ATM withdrawals already count; hand-added entries that match a statement row (same amount, within two days) are offered for merging, never merged silently.
 

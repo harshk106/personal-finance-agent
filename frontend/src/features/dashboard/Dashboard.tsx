@@ -25,6 +25,7 @@ import {
 import { financialYearLabel, financialYearMonths, financialYearOf, monthLabel } from "@/lib/format";
 
 import { Activity } from "./Activity";
+import { Ask } from "./Ask";
 import { Categories } from "./Categories";
 import { ExpenseDialog } from "./ExpenseDialog";
 import { ImportHistory } from "./ImportHistory";
@@ -299,11 +300,13 @@ export function Dashboard() {
         </p>
       )}
 
-      {tab !== "manage" && (
+      {tab !== "manage" && tab !== "ask" && (
         <Matches matches={overview.matches} onChanged={reload} onError={fail} />
       )}
 
-      {tab === "manage" ? (
+      {tab === "ask" ? (
+        <Ask />
+      ) : tab === "manage" ? (
         <>
           <h1 className="font-display text-2xl font-extrabold tracking-tight">Manage</h1>
           <ImportHistory

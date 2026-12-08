@@ -43,6 +43,8 @@ const SECTIONS = [
       "Add expense records spending that is not in a statement, such as cash or a payment you want to note straight away. Choose how you paid; a category is suggested if you leave it blank.",
       "Cash taken out at an ATM is already counted as spending. Tick From cash I took out at an ATM and the entry is listed but not counted again.",
       "If an expense you added later appears in an uploaded statement, you are asked to merge them so it is counted once. The statement row keeps your category and note.",
+      "Ask answers questions about your own money in plain language, such as how much of a month's salary was left over. Each answer lists the lookups it is based on, and any amount that could not be matched to your records is flagged.",
+      "The assistant needs an Anthropic account to work: your question and the matching figures and transaction descriptions are sent to Claude to write the answer. Clear conversation deletes what is stored.",
       "Use Transactions to search and sort payments (Added by you shows your own entries, which you can delete), and Manage for uploads, categories and remembered payees.",
       "Select a month in the chart to open it, or a category under Where it went to list its transactions.",
       "Transactions is one list that you can search, or divide into Everything, Needs category, Credit card, Investments and Income.",

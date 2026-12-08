@@ -58,8 +58,8 @@ Everything on one screen, then divided. "Year" is the financial year, April to M
 ## Week 4 — AI assistant
 Deliverable: users ask financial questions and get accurate, traceable answers.
 
-- [ ] LangGraph integration · [ ] Tool definitions over services · [ ] Intent classification
-- [ ] Grounded answer generation · [ ] Conversation persistence · [ ] Golden-set evaluation in CI
+- [ ] LangGraph integration (not used: a plain tool loop on the Messages API) · [x] Tool definitions over services · [ ] Intent classification
+- [x] Grounded answer generation (amounts checked against tool results) · [x] Conversation persistence · [ ] Golden-set evaluation in CI
 
 ## Week 5 — WhatsApp and automation
 Deliverable: the same assistant over WhatsApp.
@@ -90,3 +90,4 @@ Deliverable: private beta release.
 | 2026-12-05 | Salary view and new layout | Overview, Transactions and Manage sections; each month's salary split into spent, invested and left over, by category |
 | 2026-12-05 | Salary timing | Month-end pay can count for the next month; entered salary has an end month; expected months shown |
 | 2026-12-06 | Add expense | Hand-added expenses with cash handling, and merge prompts for statement matches |
+| 2026-12-07 | Ask assistant | Read-only chat over the user's own figures; scripted-model tests; not yet tried against the real model |

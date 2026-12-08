@@ -48,6 +48,8 @@ Look at one **month**, a **financial year** (April to March) or **all time**.
 - **Add expense** records spending that is not in a statement, such as cash. Choose how you paid; leave the category blank for a suggestion.
 - Cash taken out at an ATM already counts as spending. Tick **From cash I took out at an ATM** and the entry is listed but not counted again.
 - If an expense you added later appears in an uploaded statement, you are asked to **merge** them so it is counted once. The statement row keeps your category and note.
+- **Ask** answers questions about your own money in plain language, for example how much of a month's salary was left over. Each answer lists the lookups it is based on, and any amount that could not be matched to your records is flagged.
+- The assistant needs an Anthropic account to work. Your question and the matching figures and transaction descriptions are sent to Claude to write the answer. **Clear conversation** deletes what is stored.
 - **Transactions** holds the full list, and **Manage** holds uploads, categories and remembered payees.
 - **Month by month** chart. Select a month to open it, or choose **Show as table**.
 - **Where it went**: bank and cash against credit card, and spending by category. Select a category to list its transactions.
