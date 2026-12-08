@@ -19,7 +19,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setError("");
     try {
       if (registering) {
-        await api.register(field("email"), field("password"), field("name"));
+        await api.register(
+          field("email"),
+          field("password"),
+          field("name"),
+          field("invite"),
+        );
       } else {
         await api.logIn(field("email"), field("password"));
       }
@@ -40,6 +45,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <label className={label}>
             Name (optional)
             <input name="name" autoComplete="name" maxLength={200} className={input} />
+          </label>
+        )}
+        {registering && (
+          <label className={label}>
+            Invite code (if you were given one)
+            <input
+              name="invite"
+              autoComplete="off"
+              autoCapitalize="none"
+              maxLength={200}
+              className={input}
+            />
           </label>
         )}
         <label className={label}>

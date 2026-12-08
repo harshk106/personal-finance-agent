@@ -26,6 +26,7 @@ class _Credentials(BaseModel):
 class RegisterRequest(_Credentials):
     password: SecretStr = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
     full_name: str | None = Field(default=None, max_length=200)
+    invite_code: SecretStr | None = Field(default=None, max_length=200)
 
     @field_validator("full_name")
     @classmethod

@@ -166,6 +166,24 @@ type MatchSide = {
 export type Match = { expense: MatchSide; statement: MatchSide };
 export type Upcoming = { months: string[]; salary: string | null; total: string | null };
 export type PayeeRule = { id: string; payee: string; direction: string; category_name: string };
+export type SortGroup = {
+  key: string;
+  direction: "DEBIT" | "CREDIT";
+  count: number;
+  total: string;
+  transaction_ids: string[];
+  samples: string[];
+};
+export type SortGroups = { total_groups: number; total_transactions: number; groups: SortGroup[] };
+export type SortSuggestion = { key: string; category_id: string; category: string };
+export type FlowPart = {
+  kind: "spending" | "invested" | "left" | "overspent";
+  name: string;
+  amount: string;
+  share: number | null;
+  category_id: string | null;
+};
+export type Flow = { salary: string | null; parts: FlowPart[] };
 export type Categorised = { payee: string | null; also_updated: number };
 export type Period =
   | { mode: "month"; month: string }
@@ -196,10 +214,15 @@ function periodParams(period: Period): URLSearchParams {
 
 export const api = {
   me: () => request<User>("/auth/me"),
-  register: (email: string, password: string, fullName: string) =>
+  register: (email: string, password: string, fullName: string, inviteCode: string) =>
     request<User>(
       "/auth/register",
-      json("POST", { email, password, full_name: fullName || null }),
+      json("POST", {
+        email,
+        password,
+        full_name: fullName || null,
+        invite_code: inviteCode || null,
+      }),
     ),
   logIn: (email: string, password: string) =>
     request<User>("/auth/login", json("POST", { email, password })),
@@ -234,6 +257,15 @@ export const api = {
   setSalary: (change: SalaryChange) =>
     request<Profile>("/profile/salary", json("POST", change)),
   upcoming: () => request<Upcoming>("/analytics/upcoming"),
+  flow: (period: Period) => request<Flow>(`/analytics/flow?${periodParams(period)}`),
+  sortGroups: (period: Period) => request<SortGroups>(`/sort/groups?${periodParams(period)}`),
+  sortApply: (transactionIds: string[], categoryId: string) =>
+    request<{ sorted: number }>(
+      "/sort/apply",
+      json("POST", { transaction_ids: transactionIds, category_id: categoryId }),
+    ),
+  sortSuggest: (period: Period) =>
+    request<SortSuggestion[]>(`/sort/suggest?${periodParams(period)}`, { method: "POST" }),
   chat: () => request<ChatMessage[]>("/chat"),
   ask: (message: string) => request<ChatMessage[]>("/chat", json("POST", { message })),
   clearChat: () => request<void>("/chat", { method: "DELETE" }),

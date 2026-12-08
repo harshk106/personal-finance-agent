@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Signs session tokens. Must be replaced outside local development.
     token_secret: SecretStr = SecretStr(_LOCAL_TOKEN_SECRET)
     session_hours: int = 12
+    # Sign-up needs this code. Locally, leaving it unset keeps sign-up open; anywhere else, unset
+    # closes sign-up so a public site cannot be joined (and the assistant used) by strangers.
+    invite_code: SecretStr | None = None
 
     # The assistant. Without a key here, the SDK also reads ANTHROPIC_API_KEY or `ant auth login`.
     anthropic_api_key: SecretStr | None = None

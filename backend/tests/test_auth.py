@@ -204,3 +204,28 @@ def test_parallel_guesses_cannot_exceed_the_limit(client: TestClient) -> None:
 
     assert codes.count(401) == 5
     assert codes.count(429) == 15
+
+
+def test_sign_up_needs_the_invite_code_when_one_is_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pydantic import SecretStr
+
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "invite_code", SecretStr("open-sesame-123"))
+    body = {"email": EMAIL, "password": PASSWORD}
+    assert client.post("/auth/register", json=body).status_code == 403
+    wrong = client.post("/auth/register", json=body | {"invite_code": "nope"})
+    assert wrong.status_code == 403
+    right = client.post("/auth/register", json=body | {"invite_code": "open-sesame-123"})
+    assert right.status_code == 201
+
+
+def test_sign_up_is_closed_outside_local_without_a_code(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    assert _register(client).status_code == 403

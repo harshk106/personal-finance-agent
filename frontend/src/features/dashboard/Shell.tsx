@@ -44,27 +44,30 @@ export function Shell({
           </span>
           <p className="font-display font-extrabold leading-tight">Personal Finance AI</p>
         </div>
-        <div className="grid grid-cols-2 gap-2 lg:mt-3 lg:grid-cols-1">
-          <button type="button" onClick={onAddExpense} className={button}>
+        <div className="grid grid-cols-1 gap-2 lg:mt-3">
+          <button type="button" onClick={onAddExpense} className={`${button} max-lg:hidden`}>
             Add expense
           </button>
           <button type="button" onClick={onUpload} className={quietButton}>
             Upload statement
           </button>
         </div>
-        <nav aria-label="Sections" className="flex gap-1 lg:flex-col">
+        <nav
+          aria-label="Sections"
+          className="flex gap-1 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:px-1 max-lg:pt-1 max-lg:pb-[calc(0.25rem+env(safe-area-inset-bottom))] lg:flex-col"
+        >
           {TABS.map(([value, text, icon]) => (
             <button
               key={value}
               type="button"
               aria-current={tab === value ? "page" : undefined}
               onClick={() => onTab(value)}
-              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold text-muted aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text lg:flex-none lg:justify-start lg:px-3"
+              className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-semibold lg:min-h-11 lg:flex-row lg:gap-2 lg:text-sm text-muted aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text lg:flex-none lg:justify-start lg:px-3"
             >
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="hidden h-5 w-5 sm:block"
+                className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
@@ -97,9 +100,17 @@ export function Shell({
           </div>
         </div>
       </aside>
-      <main className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 py-6 sm:px-8">
+      <main className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 py-6 pb-32 sm:px-8 lg:pb-6">
         {children}
       </main>
+      <button
+        type="button"
+        onClick={onAddExpense}
+        aria-label="Add expense"
+        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-3xl leading-none text-white shadow-lg lg:hidden"
+      >
+        +
+      </button>
     </div>
   );
 }

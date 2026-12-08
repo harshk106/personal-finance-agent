@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.api.dependencies import SESSION_COOKIE, CurrentUser, DbSession
@@ -11,6 +13,23 @@ from app.services import auth
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 login_limiter = FailureLimiter(max_failures=5, window_seconds=15 * 60)
+invite_limiter = FailureLimiter(max_failures=5, window_seconds=15 * 60)
+
+
+def _check_invite(body: RegisterRequest, request: Request) -> None:
+    settings = get_settings()
+    expected = settings.invite_code
+    if expected is None:
+        if settings.is_local:
+            return
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sign-up is closed.")
+    key = request.client.host if request.client else "-"
+    if not invite_limiter.try_acquire(key):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Try later.")
+    given = body.invite_code.get_secret_value() if body.invite_code else ""
+    if not secrets.compare_digest(given.encode(), expected.get_secret_value().encode()):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "That invite code is not valid.")
+    invite_limiter.reset(key)
 
 
 def _set_session_cookie(response: Response, signed_in: auth.SignedIn) -> None:
@@ -28,7 +47,8 @@ def _set_session_cookie(response: Response, signed_in: auth.SignedIn) -> None:
 
 # Plain `def` routes: password hashing and database calls block, so they run in the thread pool.
 @router.post("/register", status_code=status.HTTP_201_CREATED, response_model=UserResponse)
-def register(body: RegisterRequest, response: Response, db: DbSession) -> User:
+def register(body: RegisterRequest, request: Request, response: Response, db: DbSession) -> User:
+    _check_invite(body, request)
     try:
         signed_in = auth.register(db, body.email, body.password.get_secret_value(), body.full_name)
     except auth.EmailAlreadyRegistered:
